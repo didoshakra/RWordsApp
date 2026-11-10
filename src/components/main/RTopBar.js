@@ -4,6 +4,8 @@ import {StyleSheet, View, TouchableOpacity} from 'react-native';
 
 import ThemeSwitcher from './ThemeSwitcher';
 import HomeHelpModal from '@/screens/HomeHelpModal';
+import BuildingModal from '@/components/building/BuildingModal';
+import BuildingMenuDrop from '@/components/building/BuildingMenuDrop';
 
 export default function RTopBar(props) {
     const pcBg = props.pcBg||'transparent'; // колір передається від батька(Screen) вже з урахуванням isDarkMode
@@ -24,6 +26,10 @@ export default function RTopBar(props) {
         {/* <HeaderMenuDrop pcBg={pcBg} pcOn={pcOn} /> */}
         {/*  */}
         <HomeHelpModal pcBg={pcBg} pcOn={pcOn} />
+        {/* BuildingModal */}
+        {__DEV__ && <BuildingModal pcBg={pcBg} pcOn={pcOn} />}
+        {/* BuildingMenuDrop */}
+        {__DEV__ && <BuildingMenuDrop pcBg={pcBg} pcOn={pcOn} />}
       </View>
     </View>
   );

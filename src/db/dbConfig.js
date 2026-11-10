@@ -1,7 +1,7 @@
 // dbConfig.js//db.transaction
 import SQLite from 'react-native-sqlite-2';
 import RNFS from 'react-native-fs';
-import {Platform} from 'react-native';
+import {Platform, ToastAndroid} from 'react-native';
 
 let db = null;
 const DB_NAME = 'WordsDatabase.db';
@@ -219,8 +219,10 @@ const copyDatabaseToDownload = async () => {
 
     await RNFS.copyFile(dbPath, targetPath);
     console.log('✅ БД скопійовано в Download');
+    ToastAndroid.show('✅ БД скопійовано в Download', ToastAndroid.SHORT);
   } catch (e) {
     console.log('❌ Помилка копіювання БД:', e);
+    ToastAndroid.show('❌ Помилка копіювання БД', ToastAndroid.LONG);
   }
 };
 
@@ -244,8 +246,10 @@ const copyDatabaseFromDownload = async () => {
 
     await RNFS.copyFile(sourcePath, targetPath);
     console.log('✅ БД скопійовано з Download у DocumentDirectoryPath');
+    ToastAndroid.show('✅ БД скопійовано з Download', ToastAndroid.SHORT);
   } catch (e) {
     console.log('❌ Помилка копіювання БД:', e);
+    ToastAndroid.show('❌ Помилка копіювання БД', ToastAndroid.LONG);
   }
 };
 

@@ -120,7 +120,7 @@ const MenuScreen = () => {
           screen: 'TranslatorScreen',
         },
         {
-          label: 'Слухати',
+          label: 'Вчити слова (слухай і оцінюй)',
           iconTag: MaterialIcons,
           icon: 'headphones',
           screen: 'Words',
@@ -145,7 +145,7 @@ const MenuScreen = () => {
         {
           label: 'Списки слів і виразів',
           iconTag: MaterialIcons,
-          icon: 'library-books',   
+          icon: 'library-books',
           screen: 'WordsListLevels',
         },
         {

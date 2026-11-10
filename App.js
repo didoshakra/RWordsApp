@@ -27,11 +27,11 @@ import {initializeRulesSchema} from '@/db/rules/initRulesSchema';
 // import {clearGrammarWords} from '@/db/rules/rulesWordsActions';
 // import {rulesSeedGrammarA1Full} from '@/db/rules/rulesWordsSeedGrammarA1';
 // import {seedAllRules} from '@/db/rules/seedRules';
-import {initializeLessonsSchema} from '@/db/lessons/initLessonsSchema';
+// import {initializeLessonsSchema} from '@/db/lessons/initLessonsSchema';
 
 // ⚠️ true — ПОВНЕ СКИДАННЯ БАЗИ при запуску (видаляє файл і створює всі таблиці з нуля).
 // Після одного запуску обов'язково поверніть false, інакше база скидатиметься щоразу!
-const RESET_ALL = true;
+const RESET_ALL = false;
 
 export default function App() {
   useEffect(() => {
@@ -41,7 +41,7 @@ export default function App() {
         await resetDatabase(); // видаляє файл БД і створює sections / topics / words
         initializeNotesSchema(); // note_section, note_themes, notes
         initializeRulesSchema(); // rules
-        await initializeLessonsSchema(); // levels, lessons, lesson_topics (після rules через FK)
+        // await initializeLessonsSchema(); // levels, lessons, lesson_topics (після rules через FK)
 
         // --- ЗАПОВНЕННЯ ДАНИМИ — розкоментуйте потрібне за потребою ---
         // await seedAllRules(); // заповнює таблицю rules правилами

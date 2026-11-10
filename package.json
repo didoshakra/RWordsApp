@@ -1,6 +1,6 @@
 {
   "name": "RWords",
-  "version": "4.2.1",
+  "version": "5.0.1",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
