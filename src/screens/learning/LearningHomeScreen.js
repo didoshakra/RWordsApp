@@ -1,8 +1,9 @@
 // src/screens/learning/LearningHomeScreen.js
 //
-// Точка входу в розділ "Навчання". Без уроків: дві великі картки.
+// Точка входу в розділ "Навчання". Три великі картки:
 //   1. Правила      -> route RulesListLevels
-//   2. Вчити слова  -> route Words (слухай і оцінюй: знаю / не знаю)
+//   2. Уроки        -> route LessonsListScreen
+//   3. Вчити слова  -> route Words (слухай і оцінюй: знаю / не знаю)
 import React, {useContext} from 'react';
 import {
   View,
@@ -83,6 +84,22 @@ const LearningHomeScreen = () => {
             <Text style={[styles.cardTitle, {color: cBtnText}]}>Правила</Text>
             <Text style={[styles.cardSub, {color: cBtnText}]}>
               граматика з прикладами
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.card,
+              {backgroundColor: cBtnBg, borderColor: cBtnBorder},
+            ]}
+            onPress={() => navigation.navigate('LessonsListScreen')}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Уроки. Теми й правила за планом">
+            <MaterialIcons name="school" size={52} color={cBtnText} />
+            <Text style={[styles.cardTitle, {color: cBtnText}]}>Уроки</Text>
+            <Text style={[styles.cardSub, {color: cBtnText}]}>
+              теми й правила за планом
             </Text>
           </TouchableOpacity>
 

@@ -27,7 +27,6 @@ const defaultSettings = {
   reversImportCSV: false, // ← додати
   reversTranslate: false, // ← додати
   wordTypeFilter: [], // порожній = всі типи
-  currentLessonId: 0, //останній(поточний) урок
   // --- ДОДАЄМО НАЛАШТУВАННЯ AZURE СЮДИ ---
   azureBreak: 1000, // пауза між рядками/частинами(в мс)
   azureVoice: 'uk-UA-OstapNeural',

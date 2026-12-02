@@ -1,8 +1,6 @@
 //RootStack.js
-import React, {useContext} from 'react';
+import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
-
-import {ThemeContext} from '@/context/ThemeContext';
 
 // import Settings from '../screens/Settings';
 
@@ -42,14 +40,11 @@ import RulesListLevels from '@/screens/rules/RulesListLevels';
 import RulesAdd from '@/screens/rules/RuleFormScreen';
 import RulesEdit from '@/screens/rules/RuleFormScreen';
 import LearningHomeScreen from '@/screens/learning/LearningHomeScreen';
-import LessonScreen from '@/screens/lessons/LessonScreen';
 import LessonsListScreen from '@/screens/lessons/LessonsListScreen';
-import AIDialogueScreen from '@/screens/dialog/AIDialogueScreen';
-import LessonLevelsScreen from '@/screens/lessons/LessonLevelsScreen';
-import LessonTopicsLessonsScreen from '@/screens/lessons/LessonTopicsLessonsScreen';
-import LessonTopicsBindScreen from '@/screens/lessons/LessonTopicsBindScreen';
-import LevelsAdd from '@/screens/lessons/LevelsAdd';
-import LevelsEdit from '@/screens/lessons/LevelsEdit';
+import LessonTopicsScreen from '@/screens/lessons/LessonTopicsScreen';
+import LessonRulesScreen from '@/screens/lessons/LessonRulesScreen';
+import LessonsAdd from '@/screens/lessons/LessonFormScreen';
+import LessonsEdit from '@/screens/lessons/LessonFormScreen';
 import FreeDialogueScreen from '@/screens/dialog/FreeDialogueScreen';
 
 //Створення власного стеку
@@ -233,15 +228,11 @@ export default function RootStack() {
         component={RulesEdit}
         options={{headerShown: false}}
       />
-      {/*  */}
+
+      {/* // Навчання й уроки */}
       <Stack.Screen
         name="LearningHomeScreen"
         component={LearningHomeScreen}
-        options={{headerShown: false}}
-      />
-      <Stack.Screen
-        name="LessonScreen"
-        component={LessonScreen}
         options={{headerShown: false}}
       />
       <Stack.Screen
@@ -250,33 +241,23 @@ export default function RootStack() {
         options={{headerShown: false}}
       />
       <Stack.Screen
-        name="LessonLevelsScreen"
-        component={LessonLevelsScreen}
+        name="LessonTopicsScreen"
+        component={LessonTopicsScreen}
         options={{headerShown: false}}
       />
       <Stack.Screen
-        name="LessonTopicsLessonsScreen"
-        component={LessonTopicsLessonsScreen}
+        name="LessonRulesScreen"
+        component={LessonRulesScreen}
         options={{headerShown: false}}
       />
       <Stack.Screen
-        name="LessonTopicsBindScreen"
-        component={LessonTopicsBindScreen}
+        name="LessonsAdd"
+        component={LessonsAdd}
         options={{headerShown: false}}
       />
       <Stack.Screen
-        name="LevelsAdd"
-        component={LevelsAdd}
-        options={{headerShown: false}}
-      />
-      <Stack.Screen
-        name="LevelsEdit"
-        component={LevelsEdit}
-        options={{headerShown: false}}
-      />
-      <Stack.Screen
-        name="AIDialogueScreen"
-        component={AIDialogueScreen}
+        name="LessonsEdit"
+        component={LessonsEdit}
         options={{headerShown: false}}
       />
       <Stack.Screen
@@ -297,6 +278,6 @@ export default function RootStack() {
         component={Profile}
         options={{headerShown: false}}
       />
-      </Stack.Navigator>
+    </Stack.Navigator>
   );
 }

@@ -115,6 +115,7 @@ const TableViewLevels = ({
   onOpenRule, // Для правил rele_id
   openRuleField, // Для правил rele_id
   onToggleFlag, // (id, accessor, newValue) — тап на зірку/прапорець у рядку
+  onCellPress, // (item, accessor) — тап на клітинку колонки type: 'link' (напр. кількість тем/правил уроку)
 }) => {
   const {sizes, getColorScheme} = useContext(ThemeContext);
   const sPageTitleFont = sizes.sPageTitleFont;
@@ -625,7 +626,38 @@ const TableViewLevels = ({
                 </TouchableOpacity>
               );
             }
-
+            if (column.type === 'link') {
+              return (
+                <TouchableOpacity
+                  key={column.accessor}
+                  onPress={() => onCellPress?.(item, column.accessor)}
+                  hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}
+                  style={[
+                    {
+                      width: columnWidths[column.accessor] || column.width,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      height: '100%',
+                    },
+                    column.styleCell,
+                  ]}>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.rowText,
+                      {
+                        color: '#1a73e8',
+                        fontWeight: '700',
+                        textDecorationLine: 'underline',
+                        lineHeight: 20,
+                      },
+                      column.styleCellText,
+                    ]}>
+                    {value != null ? value : 0}
+                  </Text>
+                </TouchableOpacity>
+              );
+            }
             if (column.type === 'know') content = value ? '👍' : '';
             else if (column.type === 'boolean') content = value ? '✔' : '';
             else if (column.type === 'date')
@@ -646,7 +678,7 @@ const TableViewLevels = ({
                   },
                   column.styleCell,
                 ]}>
-               <Text
+                <Text
                   numberOfLines={1}
                   ellipsizeMode="tail"
                   style={[
@@ -676,6 +708,7 @@ const TableViewLevels = ({
       cItemOnAct,
       onOpenRule,
       openRuleField,
+      onCellPress,
     ],
   );
 

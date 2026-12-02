@@ -97,11 +97,10 @@ export const updateRule = (id, title, tableText) => {
     const db = openDatabase();
     db.transaction(
       tx => {
-        tx.executeSql('UPDATE rules SET title = ?, content_json = ? WHERE id = ?', [
-          title,
-          JSON.stringify(content),
-          id,
-        ]);
+        tx.executeSql(
+          'UPDATE rules SET title = ?, content_json = ? WHERE id = ?',
+          [title, JSON.stringify(content), id],
+        );
       },
       error => reject(error),
       () => resolve(),

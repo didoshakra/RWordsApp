@@ -32,6 +32,7 @@ import {ThemeContext} from '@/context/ThemeContext';
 import {SettingsContext} from '@/context/SettingsContext';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import TableViewLevels from '@/components/tables/TableViewLevels';
+import SiteContentHint from '@/components/web/SiteContentHint';
 import WordsListLevelsHelpModal from './WordsListLevelsHelpModal';
 import LanguageSettingsModal from '@/components/settings/languages/LanguageSettingsModal';
 import AppWebView from '@/components/web/AppWebView'; //Для  імпорту даних на сайт
@@ -1253,6 +1254,7 @@ const WordsListLevels = () => {
           </View>
         )}
         {/*  */}
+        <SiteContentHint path="/words" />
         <TableViewLevels
           loading={loading} // Передаємо стан
           data={tData} // слова

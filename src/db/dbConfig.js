@@ -31,64 +31,164 @@ const reopenDatabase = () => {
 };
 
 // === ІНІЦІАЛІЗАЦІЯ БАЗИ ДАНИХ ===
-// Схема створюється з нуля (без міграцій): для зміни схеми — resetDatabase().
-const initializeDatabase = () => {
-  const db = openDatabase();
-  db.transaction(tx => {
-    // idweb — id запису на сайті (Postgres). NULL = запис створено локально.
-    tx.executeSql(`
-      CREATE TABLE IF NOT EXISTS sections (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        link TEXT DEFAULT '',
-        idweb INTEGER,
-        pn INTEGER DEFAULT 0,
-        name TEXT
-      )
-    `);
+// Усі таблиці застосунку створюються тут (CREATE IF NOT EXISTS, без DROP).
+// Схема без міграцій: для зміни схеми — resetDatabase().
+// Порядок важливий через FK: sections → topics → words → notes → rules → lessons → lesson_*.
+const initializeDatabase = () =>
+  new Promise((resolve, reject) => {
+    const db = openDatabase();
+    db.transaction(
+      tx => {
+        // idweb — id запису на сайті (Postgres). NULL = запис створено локально.
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS sections (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            link TEXT DEFAULT '',
+            idweb INTEGER,
+            pn INTEGER DEFAULT 0,
+            name TEXT
+          )
+        `);
 
-    tx.executeSql(`
-      CREATE TABLE IF NOT EXISTS topics (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        idweb INTEGER,
-        pn INTEGER DEFAULT 0,
-        name TEXT,
-        section_id INTEGER,
-        link TEXT DEFAULT '',
-        FOREIGN KEY (section_id) REFERENCES sections(id) ON DELETE CASCADE
-      )
-    `);
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS topics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            idweb INTEGER,
+            pn INTEGER DEFAULT 0,
+            name TEXT,
+            section_id INTEGER,
+            link TEXT DEFAULT '',
+            FOREIGN KEY (section_id) REFERENCES sections(id) ON DELETE CASCADE
+          )
+        `);
 
-    tx.executeSql(`
-      CREATE TABLE IF NOT EXISTS words (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        idweb INTEGER,
-        pn INTEGER DEFAULT 0,
-        topic_id INTEGER,
-        word TEXT,
-        translation TEXT DEFAULT '',
-        know INTEGER DEFAULT 0,
-        img TEXT DEFAULT '',
-        group_key TEXT DEFAULT '',
-        type TEXT DEFAULT '',
-        FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE
-      )
-    `);
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS words (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            idweb INTEGER,
+            pn INTEGER DEFAULT 0,
+            topic_id INTEGER,
+            word TEXT,
+            translation TEXT DEFAULT '',
+            know INTEGER DEFAULT 0,
+            img TEXT DEFAULT '',
+            group_key TEXT DEFAULT '',
+            type TEXT DEFAULT '',
+            FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE
+          )
+        `);
 
-    // Унікальні індекси на idweb (NULL для локальних записів дозволено)
-    ['sections', 'topics', 'words'].forEach(table => {
-      tx.executeSql(
-        `CREATE UNIQUE INDEX IF NOT EXISTS idx_${table}_idweb ON ${table}(idweb)`,
-      );
-    });
+        // --- Нотатки (окремі від sections/topics/words) ---
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS note_section (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            pn INTEGER DEFAULT 0,
+            name TEXT UNIQUE DEFAULT ''
+          )
+        `);
 
-    // Індекс для швидкого COUNT(*) по topic_id
-    tx.executeSql(`
-      CREATE INDEX IF NOT EXISTS idx_words_topic_id ON words(topic_id)
-    `);
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS note_themes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            pn INTEGER DEFAULT 0,
+            section_id INTEGER NOT NULL,
+            name TEXT DEFAULT '',
+            FOREIGN KEY (section_id) REFERENCES note_section(id) ON DELETE CASCADE
+          )
+        `);
 
-    console.log('Таблиці sections, topics, words створені (якщо не існували)');
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            pn INTEGER DEFAULT 0,
+            theme_id INTEGER NOT NULL,
+            text TEXT DEFAULT '',
+            FOREIGN KEY (theme_id) REFERENCES note_themes(id) ON DELETE CASCADE
+          )
+        `);
+
+        // --- Правила (idweb = id правила на сайті) ---
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS rules (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            idweb INTEGER,
+            pn INTEGER DEFAULT 0,
+            title TEXT DEFAULT '',
+            content_json TEXT DEFAULT '',
+            priority INTEGER DEFAULT 0
+          )
+        `);
+
+        // --- Уроки (status: planned / learning / done) ---
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS lessons (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            idweb INTEGER,
+            pn INTEGER DEFAULT 0,
+            title TEXT DEFAULT '',
+            description TEXT DEFAULT '',
+            status TEXT DEFAULT 'planned'
+          )
+        `);
+
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS lesson_topics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            lesson_id INTEGER,
+            topic_id INTEGER,
+            pn INTEGER DEFAULT 0,
+            FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE,
+            FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE,
+            UNIQUE(lesson_id, topic_id)
+          )
+        `);
+
+        tx.executeSql(`
+          CREATE TABLE IF NOT EXISTS lesson_rules (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            lesson_id INTEGER,
+            rule_id INTEGER,
+            pn INTEGER DEFAULT 0,
+            FOREIGN KEY (lesson_id) REFERENCES lessons(id) ON DELETE CASCADE,
+            FOREIGN KEY (rule_id) REFERENCES rules(id) ON DELETE CASCADE,
+            UNIQUE(lesson_id, rule_id)
+          )
+        `);
+
+        // Унікальні індекси на idweb (NULL для локальних записів дозволено)
+        ['sections', 'topics', 'words', 'rules', 'lessons'].forEach(table => {
+          tx.executeSql(
+            `CREATE UNIQUE INDEX IF NOT EXISTS idx_${table}_idweb ON ${table}(idweb)`,
+          );
+        });
+
+        // Звичайні індекси
+        tx.executeSql(
+          `CREATE INDEX IF NOT EXISTS idx_words_topic_id ON words(topic_id)`,
+        );
+        tx.executeSql(
+          `CREATE INDEX IF NOT EXISTS idx_notes_theme_id ON notes(theme_id)`,
+        );
+        tx.executeSql(
+          `CREATE INDEX IF NOT EXISTS idx_note_themes_section_id ON note_themes(section_id)`,
+        );
+        tx.executeSql(
+          `CREATE INDEX IF NOT EXISTS idx_lesson_topics_lesson_id ON lesson_topics(lesson_id)`,
+        );
+        tx.executeSql(
+          `CREATE INDEX IF NOT EXISTS idx_lesson_rules_lesson_id ON lesson_rules(lesson_id)`,
+        );
+      },
+      error => {
+        console.log('❌ Помилка створення таблиць:', error);
+        reject(error);
+      },
+      () => {
+        console.log('✅ Усі таблиці та індекси створені (якщо не існували)');
+        resolve();
+      },
+    );
   });
-};
 
 // === ВИДАЛЕННЯ ТАБЛИЦІ ===
 const dropTable = tableName => {
@@ -134,7 +234,7 @@ const resetDatabase = async () => {
 
     console.log('✅ Базу даних видалено, починаємо відновлення...');
     reopenDatabase();
-    initializeDatabase();
+    await initializeDatabase();
     console.log('✅ База даних відновлена та ініціалізована');
   } catch (error) {
     console.log('❌ Помилка при скиданні бази даних:', error);

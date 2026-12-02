@@ -1,16 +1,19 @@
 //App.js
 // Порядок дій для чистої бази:
-// Видаліть застосунок з пристрою або очистіть його дані.
-// Поставте RESET_ALL = true, розкоментуйте потрібне заповнення і запустіть.
-// Коли в консолі з'являться повідомлення про створені таблиці, поверніть RESET_ALL = false. Інакше база скидатиметься при кожному запуску.
-// Розкоментовувати seedAllRules() і граматичні слова разом із clearGrammarWords() варто лише тоді, коли в базі вже є секції, інакше rulesSeedGrammarA1Full() сама створить секцію «Граматика A1» і теми. Це нормально, але слова з'являться в базі ще до імпорту з сайту.
+// 1. Видаліть застосунок з пристрою або очистіть його дані.
+// 2. Поставте RESET_ALL = true і запустіть.
+// 3. Коли в консолі з'являться повідомлення про створені таблиці, поверніть RESET_ALL = false.
+//    Інакше база скидатиметься при кожному запуску.
+// Усі таблиці (sections, topics, words, нотатки, rules, lessons, lesson_topics, lesson_rules)
+// створюються в initializeDatabase() (src/db/dbConfig.js). Початкових даних немає:
+// правила, уроки й слова імпортуються з сайту ("Експорт у застосунок").
 
 import {GestureHandlerRootView} from 'react-native-gesture-handler'; //Для переміщення і групування
 import React, {useEffect} from 'react';
 import {NavigationContainer} from '@react-navigation/native';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 
-// import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import RootStack from '@/navigation/RootStack.js';
 import {ThemeProvider} from '@/context/ThemeContext.js';
@@ -22,12 +25,6 @@ import {
   initializeDatabase,
   //   copyDatabaseToDownload,
 } from '@/db/dbConfig';
-import {initializeNotesSchema} from '@/db/notes/initNotesSchema';
-import {initializeRulesSchema} from '@/db/rules/initRulesSchema';
-// import {clearGrammarWords} from '@/db/rules/rulesWordsActions';
-// import {rulesSeedGrammarA1Full} from '@/db/rules/rulesWordsSeedGrammarA1';
-// import {seedAllRules} from '@/db/rules/seedRules';
-// import {initializeLessonsSchema} from '@/db/lessons/initLessonsSchema';
 
 // ⚠️ true — ПОВНЕ СКИДАННЯ БАЗИ при запуску (видаляє файл і створює всі таблиці з нуля).
 // Після одного запуску обов'язково поверніть false, інакше база скидатиметься щоразу!
@@ -37,21 +34,14 @@ export default function App() {
   useEffect(() => {
     const init = async () => {
       if (RESET_ALL) {
-        // === ПОВНЕ СКИДАННЯ: усі таблиці створюються по черзі ===
-        await resetDatabase(); // видаляє файл БД і створює sections / topics / words
-        initializeNotesSchema(); // note_section, note_themes, notes
-        initializeRulesSchema(); // rules
-        // await initializeLessonsSchema(); // levels, lessons, lesson_topics (після rules через FK)
-
-        // --- ЗАПОВНЕННЯ ДАНИМИ — розкоментуйте потрібне за потребою ---
-        // await seedAllRules(); // заповнює таблицю rules правилами
-        // await clearGrammarWords(); // видаляє з words ТІЛЬКИ слова секції "Граматика A1"
-        // await rulesSeedGrammarA1Full(); // заповнює words прикладами для секції "Граматика A1"
+        // === ПОВНЕ СКИДАННЯ: видаляє файл БД і створює всі таблиці з нуля ===
+        await resetDatabase();
       } else {
         // === ЗВИЧАЙНИЙ СТАРТ ===
-        // БД встановлюється на пристрій (якщо БД уже є — не чіпає)
-        await copyDbFromAssets(); // спочатку копіюємо готову БД з assets (тільки в релізі)
-        initializeDatabase(); // потім створюємо таблиці, якщо їх ще нема
+        // Спочатку копіюємо готову БД з assets (лише в релізі, якщо БД ще нема)
+        await copyDbFromAssets();
+        // Потім створюємо таблиці, яких ще нема
+        await initializeDatabase();
       }
     };
     init();
@@ -81,11 +71,11 @@ export default function App() {
   //   checkDB();
   // }, []);
 
-  //   //очистити AsyncStorage
-  //     useEffect(() => {
-  //       AsyncStorage.removeItem('settings');
-  //       AsyncStorage.removeItem('voiceCommands');
-  //     }, []);
+    // //очистити AsyncStorage
+    //   useEffect(() => {
+    //     AsyncStorage.removeItem('settings');
+    //     AsyncStorage.removeItem('voiceCommands');
+    //   }, []);
 
   // //   === ТЕСТ AsyncStorage ===
   //   useEffect(() => {

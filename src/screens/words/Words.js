@@ -48,7 +48,7 @@ import {SettingsContext} from '@/context/SettingsContext';
 // import WordsHeadRight from './WordsHeadRight';
 import {useVoskControl} from '@/vosk/VoskControl';
 import VoskCommandsModal from '@/vosk/VoskCommandsModal';
-// import {imageMap} from '@/constants/words/imageMap'; 
+// import {imageMap} from '@/constants/words/imageMap';
 
 import ListenWordsSettingsModal from '@/components/settings/listen_words/ListenWordsSettingsModal';
 import {openDatabase} from '@/db/dbConfig';
@@ -61,11 +61,7 @@ import WordsMenu from './WordsMenu';
 // Tts.setDefaultRate(0.4); //Темп мовлення(по замовчуванню 0.5)
 // Tts.setDefaultPitch(1.0); //Тембр голосу(по замовчуванню 1.0)
 
-const Words = ({
-  lessonId,
-  wordTypeFilter: wordTypeFilterProp,
-  embedded = false,
-}) => {
+const Words = () => {
   // Перевір, які голоси доступні
   //   Tts.voices().then(voices => {
   //     console.log('Available voices:', voices);
@@ -100,8 +96,6 @@ const Words = ({
   const [modalVisible, setModalVisible] = useState(false); //Вікно голосових команд
   //
   const [isSettingsModal, setIsSettingsModal] = useState(false);
-  const [lessonTopics, setLessonTopics] = useState([]); // topic_id з lesson_topics (лише для embedded-режиму уроку)
-  const [lessonTopicsLoaded, setLessonTopicsLoaded] = useState(false);
   const defaultImage = require('../../assets/WordOnClauds.jpg');
 
   // ── Вихід з екрана ──
@@ -220,8 +214,7 @@ const Words = ({
   const delayTranslation1 = settings?.delayTranslation1 ?? 1000; // пауза після 1-го перекладу
   const delayTranslation2 = settings?.delayTranslation2 ?? 1000; // пауза після повтору перекладу
   const delayVoiceCommand = settings?.delayVoiceCommand ?? 1000; // Затримка роспізнавання голосової команди
-  const selectedTopics =
-    embedded && lessonId ? lessonTopics : settings?.selectedTopics ?? []; // Всі теми/[3,5]-Тема 3,5
+  const selectedTopics = settings?.selectedTopics ?? []; // Всі теми/[3,5]-Тема 3,5
   const knowFilter = settings?.knowFilter ?? '*'; // '*', '0', або '1' — тимчасове значення
   const translateWord = settings?.translateWord ?? true; // показувати переклад
   const enableRepeatTranslation = settings?.enableRepeatTranslation ?? true; // повторювати переклад
@@ -236,9 +229,7 @@ const Words = ({
   const translateVoice1 = settings?.voiceByLanguage?.translateVoice1 ?? ''; // індекс голосу перекладу 1
   const translateVoice2 = settings?.voiceByLanguage?.translateVoice2 ?? ''; // індекс голосу перекладу 2
   const reverseOrder = settings?.reverseOrder ?? false; //для зміни послідовності відтворення (оигінал/переклад)
-  const wordTypeFilter = embedded
-    ? wordTypeFilterProp ?? []
-    : settings?.wordTypeFilter ?? [];
+  const wordTypeFilter = settings?.wordTypeFilter ?? [];
 
   const buttonList = [
     {
@@ -360,38 +351,6 @@ const Words = ({
       });
     });
   };
-
-  // 🎓 У режимі уроку підтягуємо теми з lesson_topics замість ручного вибору
-  useEffect(() => {
-    if (!embedded || !lessonId) return;
-    openDatabase().transaction(tx => {
-      tx.executeSql(
-        'SELECT topic_id FROM lesson_topics WHERE lesson_id = ?',
-        [lessonId],
-        (_, res) => {
-          const ids = [];
-          for (let i = 0; i < res.rows.length; i++) {
-            ids.push(res.rows.item(i).topic_id);
-          }
-          setLessonTopics(ids);
-          setLessonTopicsLoaded(true);
-        },
-        (_, error) => {
-          console.log('❌ Помилка читання lesson_topics:', error);
-          setLessonTopicsLoaded(true);
-        },
-      );
-    });
-  }, [embedded, lessonId]);
-
-  // ефект скидання плеєра при зміні вкладки (щоб автостарт коректно спрацьовував щоразу):
-  useEffect(() => {
-    if (!embedded) return;
-    setIsStarted(false);
-    setIsRunning(false);
-    setWordIndex(0);
-    setShowTranslation(false);
-  }, [wordTypeFilter, embedded]);
 
   // Знайти індекс наступної теми
   const nextTopicIndex = () => {
@@ -609,13 +568,6 @@ const Words = ({
     }
   };
   /******************************** */
-  // 🎓 Автозапуск у режимі уроку — одразу після завантаження слів
-  useEffect(() => {
-    if (embedded && !isStarted && wordData.length > 0) {
-      handleCommand('start');
-    }
-  }, [embedded, wordData]);
-
   const updateWord = knowValue => {
     const index = lastKnowRef.current ? wordIndex - 1 : wordIndex;
     const word = wordData[index];
@@ -1011,12 +963,6 @@ const Words = ({
         stopPulse();
       }
 
-      // У режимі уроку апаратну кнопку "Назад" обробляє LessonScreen —
-      // тут нічого не реєструємо, щоб не конфліктувати.
-      if (embedded) {
-        return () => {};
-      }
-
       const onBackPress = () => {
         stopAll();
         navigation.goBack();
@@ -1031,7 +977,7 @@ const Words = ({
       return () => {
         backHandler.remove();
       };
-    }, [isRecognizing, navigation, embedded]),
+    }, [isRecognizing, navigation]),
   );
 
   // ===============================================
@@ -1060,14 +1006,14 @@ const Words = ({
           ]}>
           {/* Голова сторінки */}
           {/* Кнопка виходу */}
-          {isStarted && !embedded && (
+          {isStarted && (
             <TouchableOpacity
               onPress={() => handleCommand('to_begin')}
               style={styles.exitButton}>
               <Text style={styles.exitButtonText}>✕</Text>
             </TouchableOpacity>
           )}
-          {!isStarted && !embedded && (
+          {!isStarted && (
             // Шапка
             <View style={styles.header}>
               <TouchableOpacity onPress={handleExit}>
@@ -1284,21 +1230,6 @@ const Words = ({
                     cPageOn={cPageOn}
                     cKnownText={cKnownText}
                   />
-                ) : embedded ? (
-                  lessonTopicsLoaded && wordData.length === 0 ? (
-                    <View style={styles.emptyContentContainer}>
-                      <Text
-                        style={{
-                          color: cPageOn,
-                          textAlign: 'center',
-                          paddingHorizontal: 20,
-                        }}>
-                        {lessonTopics.length === 0
-                          ? "Контенту ще нема. Прив'яжіть теми в «Контент уроків»"
-                          : 'Немає слів такого типу в цьому уроці'}
-                      </Text>
-                    </View>
-                  ) : null
                 ) : (
                   <WordsMenu
                     setModalVisible={setModalVisible}
@@ -1541,10 +1472,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginLeft: 8,
   },
-  emptyContentContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
+
 });

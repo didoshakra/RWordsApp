@@ -1,234 +1,196 @@
-// screens/LessonsListScreen.js
-//
-// Список уроків для СТУДЕНТА (не адмінка). Рівні тепер беруться
-// з таблиці levels (а не хардкоджений масив), уроки — по level_id.
-import React, {useState, useEffect, useContext, useCallback} from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
-  ActivityIndicator,
-  StatusBar,
-} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+// src/screens/lessons/LessonsListScreen.js
+// Список уроків на TableViewLevels у плоскому режимі (за зразком RulesListLevels).
+// Колонки: №, статус, Урок, 📖 Тем, 📖 Правил. Тап по числу в «Тем»/«Правил»
+// відкриває вікно тем або правил цього уроку (як на сайті).
+import React, {useContext, useState} from 'react';
+import {View, StyleSheet, StatusBar, ToastAndroid, Alert} from 'react-native';
+import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation, useFocusEffect} from '@react-navigation/native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import changeNavigationBarColor from 'react-native-navigation-bar-color';
 
 import {ThemeContext} from '@/context/ThemeContext';
-import {SettingsContext} from '@/context/SettingsContext';
-import {getAllLevels, getLessonsByLevelId} from '@/db/lessons/lessonsActions';
+import MyArrowBack from '@/components/main/MyArrowBack';
+import TableViewLevels from '@/components/tables/TableViewLevels';
+import SiteContentHint from '@/components/web/SiteContentHint';
+import {
+  getAllLessons,
+  deleteLessons,
+  updateLessonsPn,
+} from '@/db/lessons/lessonsActions';
+
+const STATUS_ICONS = {planned: '⏳', learning: '🔄', done: '✅'};
 
 const LessonsListScreen = () => {
-  const insets = useSafeAreaInsets();
+  const [tData, setTData] = useState([]);
   const navigation = useNavigation();
-  const {getColorScheme, isDarkMode} = useContext(ThemeContext);
-  const scheme = getColorScheme(1);
 
-  const {settings, setSettings} = useContext(SettingsContext);
-  const currentLessonId = settings?.currentLessonId || null;
+  // Колір
+  const {sizes, getColorScheme, isDarkMode} = useContext(ThemeContext);
+  const indexScheme = 0;
+  const scheme = getColorScheme(indexScheme);
+  const cPageBorderBg = scheme.cardBg;
+  const cStatusBarBg = scheme.pageBg;
+  const cPageHeadBg = scheme.pageBg;
+  const cPageHeadText = scheme.pageOn;
+  const cPageBg = scheme.pageBg;
+  const sPageHeadIcon = sizes.sPageHeadIcon;
 
-  const [levels, setLevels] = useState([]);
-  const [selectedLevelId, setSelectedLevelId] = useState(null);
-  const [lessons, setLessons] = useState([]);
-  const [loadingLevels, setLoadingLevels] = useState(true);
-  const [loadingLessons, setLoadingLessons] = useState(false);
+  React.useEffect(() => {
+    changeNavigationBarColor(cPageBorderBg, !isDarkMode);
+  }, [cPageBorderBg, isDarkMode]);
 
-  useEffect(() => {
-    getAllLevels()
+  const loadLessons = () => {
+    getAllLessons()
       .then(rows => {
-        setLevels(rows);
-        setSelectedLevelId(rows.length > 0 ? rows[0].id : null);
+        setTData(
+          rows.map(r => ({
+            ...r,
+            status_icon: STATUS_ICONS[r.status] || '⏳',
+          })),
+        );
       })
-      .finally(() => setLoadingLevels(false));
-  }, []);
-
-  const loadLessons = useCallback(() => {
-    if (!selectedLevelId) {
-      setLessons([]);
-      return;
-    }
-    setLoadingLessons(true);
-    getLessonsByLevelId(selectedLevelId)
-      .then(setLessons)
-      .finally(() => setLoadingLessons(false));
-  }, [selectedLevelId]);
-
-  useEffect(() => {
-    loadLessons();
-  }, [loadLessons]);
-
-  useFocusEffect(loadLessons);
-
-  const openLesson = lesson => {
-    setSettings(prev => ({...prev, currentLessonId: lesson.id}));
-    navigation.navigate('LessonScreen', {lessonId: lesson.id});
+      .catch(error => console.log('Помилка завантаження уроків:', error));
   };
 
-  const handleExit = () => navigation.goBack();
+  useFocusEffect(
+    React.useCallback(() => {
+      loadLessons();
+    }, []),
+  );
 
-  const renderItem = ({item}) => {
-    const isCurrent = item.id === currentLessonId;
-    return (
-      <TouchableOpacity
-        style={[
-          styles.row,
-          {borderColor: scheme.cardBorder, backgroundColor: scheme.cardBg},
-          isCurrent && {borderColor: '#ffd11a', borderWidth: 2},
-        ]}
-        onPress={() => openLesson(item)}
-        activeOpacity={0.8}>
-        <View style={styles.rowLeft}>
-          <Text style={[styles.dayNumber, {color: scheme.headerOn}]}>
-            {item.pn}
-          </Text>
-        </View>
-        <View style={styles.rowMiddle}>
-          <Text
-            style={[styles.title, {color: scheme.pageOn}]}
-            numberOfLines={1}>
-            {item.title}
-          </Text>
-        </View>
-        {isCurrent && (
-          <MaterialIcons name="play-circle-filled" size={24} color="#ffd11a" />
-        )}
-      </TouchableOpacity>
+  // Підтвердження видалення
+  const confirmDeleteRecord = ids => {
+    Alert.alert(
+      'Підтвердження видалення',
+      'Видалити вибрані уроки? Теми й правила, які в них були, не видаляються.',
+      [
+        {text: 'Ні', style: 'cancel'},
+        {
+          text: 'Так',
+          onPress: () => {
+            deleteLessons(ids)
+              .then(() => {
+                ToastAndroid.show('Урок видалено!', ToastAndroid.SHORT);
+                loadLessons();
+              })
+              .catch(error => {
+                console.log('Помилка видалення уроків:', error);
+                Alert.alert('Помилка', 'Не вдалося видалити урок');
+              });
+          },
+        },
+      ],
+      {cancelable: false},
     );
   };
 
+  // Тап по числу в колонці «Тем» або «Правил»
+  const handleCellPress = (item, accessor) => {
+    if (accessor === 'topics_count') {
+      navigation.navigate('LessonTopicsScreen', {
+        lessonId: item.id,
+        lessonTitle: item.title,
+      });
+    } else if (accessor === 'rules_count') {
+      navigation.navigate('LessonRulesScreen', {
+        lessonId: item.id,
+        lessonTitle: item.title,
+      });
+    }
+  };
+
+  const columns = [
+    {
+      label: '№',
+      accessor: 'pn',
+      type: 'integer',
+      width: 40,
+      styleCell: {alignItems: 'center'},
+    },
+    {
+      label: 'Статус',
+      accessor: 'status_icon',
+      type: 'text',
+      width: 60,
+      styleCell: {alignItems: 'center'},
+    },
+    {
+      label: 'Урок',
+      accessor: 'title',
+      type: 'text',
+      width: 400,
+      styleCell: {alignItems: 'flex-start'},
+      styleCellText: {fontWeight: '600', textAlign: 'left'},
+      styleHeadCell: {justifyContent: 'flex-start'},
+      styleHeadText: {textAlign: 'left', paddingLeft: 20},
+    },
+    {
+      label: '📖 Тем',
+      accessor: 'topics_count',
+      type: 'link',
+      width: 80,
+      styleCell: {alignItems: 'center'},
+    },
+    {
+      label: '📖 Правил',
+      accessor: 'rules_count',
+      type: 'link',
+      width: 90,
+      styleCell: {alignItems: 'center'},
+    },
+  ];
+
   return (
-    <View
-      style={{
-        flex: 1,
-        paddingTop: insets.top,
-        paddingBottom: insets.bottom,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-        backgroundColor: scheme.pageBg,
-      }}>
-      <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={scheme.pageBg}
-      />
-      <View
-        style={[
-          styles.pageContainer,
-          {backgroundColor: scheme.cardBg, borderColor: scheme.cardBorder},
-        ]}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={handleExit}>
-            <Ionicons name="arrow-back" size={22} color={scheme.pageOn} />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, {color: scheme.pageOn}]}>
-            Уроки
-          </Text>
-          <View style={{width: 22}} />
+    <SafeAreaView style={{flex: 1, backgroundColor: cPageBorderBg}}>
+      <StatusBar barStyle="dark-content" backgroundColor={cStatusBarBg} />
+      <View style={[styles.pageContainer, {backgroundColor: cPageBg}]}>
+        {/* Голова сторінки */}
+        <View
+          style={[styles.pageHeadContainer, {backgroundColor: cPageHeadBg}]}>
+          <MyArrowBack
+            color={cPageHeadText}
+            colorIconBg={cPageHeadBg}
+            sizeIcon={sPageHeadIcon}
+            titleText={'Уроки'}
+          />
         </View>
 
-        {loadingLevels ? (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={scheme.buttonBg} />
-          </View>
-        ) : levels.length === 0 ? (
-          <View style={styles.center}>
-            <Text style={{color: scheme.pageOn }}>Контенту ще нема.</Text>
-          </View>
-        ) : (
-          <>
-            <View style={styles.levelSwitch}>
-              {levels.map(level => {
-                const active = level.id === selectedLevelId;
-                return (
-                  <TouchableOpacity
-                    key={level.id}
-                    onPress={() => setSelectedLevelId(level.id)}
-                    style={[
-                      styles.levelBtn,
-                      {borderColor: scheme.border},
-                      active && {
-                        backgroundColor: '#ffd11a',
-                        borderColor: '#ffd11a',
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.levelBtnText,
-                        {color: active ? '#1a1a1a' : scheme.pageOn},
-                      ]}>
-                      {level.name}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+        <SiteContentHint path="/lessons" />
 
-            {loadingLessons ? (
-              <View style={styles.center}>
-                <ActivityIndicator size="large" color={scheme.buttonBg} />
-              </View>
-            ) : lessons.length === 0 ? (
-              <View style={styles.center}>
-                <Text style={{color: scheme.pageOn}}>
-                  Уроків для цього рівня ще нема
-                </Text>
-              </View>
-            ) : (
-              <FlatList
-                data={lessons}
-                keyExtractor={item => String(item.id)}
-                renderItem={renderItem}
-                contentContainerStyle={styles.listContent}
-              />
-            )}
-          </>
-        )}
+        {/* Body of the page */}
+        <TableViewLevels
+          data={tData}
+          setData={setTData}
+          columns={columns} 
+          title={'Уроки'}
+          indexScheme={indexScheme}
+          sortField={'pn'}
+          onAdd={() => navigation.navigate('LessonsAdd')}
+          onEdit={activeRow =>
+            navigation.navigate('LessonsEdit', {itemData: activeRow})
+          }
+          onDelete={confirmDeleteRecord}
+          onSavePn={reindexed => updateLessonsPn(reindexed).then(loadLessons)}
+          onRefresh={loadLessons}
+          onCellPress={handleCellPress}
+        />
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
 export default LessonsListScreen;
 
 const styles = StyleSheet.create({
-  pageContainer: {flex: 1, borderRadius: 15, borderWidth: 2, margin: '1%'},
-  header: {
+  pageContainer: {
+    flex: 1,
+    paddingHorizontal: 8,
+    borderRadius: 15,
+    margin: '2%',
+  },
+  pageHeadContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
   },
-  headerTitle: {fontSize: 16, fontWeight: '600'},
-  levelSwitch: {
-    flexDirection: 'row',
-    paddingHorizontal: 14,
-    gap: 8,
-    marginBottom: 10,
-  },
-  levelBtn: {
-    flex: 1,
-    borderWidth: 2,
-    borderRadius: 12,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  levelBtnText: {fontSize: 14, fontWeight: '700'},
-  center: {flex: 1, justifyContent: 'center', alignItems: 'center'},
-  listContent: {paddingHorizontal: 14, paddingBottom: 20, gap: 8},
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    gap: 10,
-  },
-  rowLeft: {width: 30, alignItems: 'center'},
-  dayNumber: {fontSize: 15, fontWeight: '700'},
-  rowMiddle: {flex: 1},
-  title: {fontSize: 14, fontWeight: '500'},
 });

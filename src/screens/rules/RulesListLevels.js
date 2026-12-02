@@ -12,10 +12,10 @@ import {Buffer} from 'buffer'; // Для озвучки Azure
 import {ThemeContext} from '@/context/ThemeContext';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import TableViewLevels from '@/components/tables/TableViewLevels';
-// import RulesListLevelsHelpModal from './RulesListLevelsHelpModal';
+import SiteContentHint from '@/components/web/SiteContentHint';
+import {handleSQLError} from '@/db/dbUtils';
 
 import {openDatabase} from '@/db/dbConfig';
-// import {handleSQLError} from '@/db/dbUtils';
 import {
   deleteRules,
   updateRulesPn,
@@ -156,12 +156,13 @@ const handleTogglePriority = (id, accessor, newValue) => {
             color={cPageHeadText}
             colorIconBg={cPageHeadBg}
             sizeIcon={sPageHeadIcon}
-            // titleText={'Правила'}
+            titleText={'Правила'}
           />
           {/* <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
             <RulesListLevelsHelpModal pcBg={cModalBg} pcOn={cModalOn} />
           </View> */}
         </View>
+        <SiteContentHint path="/rules" />
         {/* Body of the page */}
         <TableViewLevels
           data={tData}
