@@ -4,6 +4,7 @@
 
 import React, {useContext, useState, useEffect, useRef} from 'react';
 import {AZURE_KEY} from '@/config/secrets';
+import {parseImportText} from '@/components/web/importParser';
 
 import {
   View,
@@ -544,30 +545,18 @@ const WordsListLevels = () => {
     return file;
   };
 
-  //importCSV
-  // на початку рядка → коментар, ігнорується
-  // 1-й рядок, або початок рядка з ** → секція (section.name, section.imgЇ+||'other')
-  // 2-й рядок, або початок рядка з * → перша тема (topic.name, topic.img||'other')
-  // Решта рядків → слова Формат: word;group_key;type;translation;img)
-  //group_key-це привязка до слова(група)
-  //type:word/phrase/
-  // * на початку рядка → нова тема
-  // img для слова за замовчуванням = ''
+  // ============================================================
+  // WordsListLevels.js: ЗАМІНИ весь блок importCSV (від коментаря
+  // "//importCSV" до рядка "//   Кінець імпорту") цим кодом.
+  // Додай імпорт угорі файлу:
+  //   import {parseImportText} from '@/components/web/importParser';
+  // selectFile лишається як є.
+  // ============================================================
+
+  // importCSV: формат і правила ті самі, що на сайті (див. importParser.js).
+  // Заголовок "#слово;переклад;..." задає колонки; без нього: слово;група;тип;переклад;посилання
+  // Дублікат у темі: збіг за всіма заповненими полями (слово і/або переклад).
   const importCSV = async () => {
-    const reversImportCSV = settings?.reversImportCSV ?? false; // ← додати
-    if (reversImportCSV) {
-      const confirmed = await new Promise(resolve =>
-        Alert.alert(
-          '⚠️ Реверсний імпорт',
-          'Увімкнено реверсний імпорт: колонка "слово" → переклад, "переклад" → слово.',
-          [
-            {text: 'Скасувати', onPress: () => resolve(false), style: 'cancel'},
-            {text: 'Продовжити', onPress: () => resolve(true)},
-          ],
-        ),
-      );
-      if (!confirmed) return;
-    }
     try {
       const file = await selectFile();
       if (!file) {
@@ -576,145 +565,88 @@ const WordsListLevels = () => {
       }
 
       const fileContent = await RNFS.readFile(file.path, 'utf8');
-      const lines = fileContent
-        .split('\n')
-        .map(line => line.trim())
-        .filter(Boolean);
 
-      if (lines.length < 2) {
-        Alert.alert('Помилка', 'Файл має містити мінімум секцію і тему!');
+      let sections;
+      try {
+        sections = parseImportText(fileContent);
+      } catch (parseError) {
+        Alert.alert('Помилка формату', parseError.message);
         return;
       }
 
-      // --- 1. Парсимо секцію ---
-      let sectionLineIdx = 0;
-      while (lines[sectionLineIdx].startsWith('//')) sectionLineIdx++;
+      const stats = {
+        words: 0,
+        skippedWords: 0,
+        topics: 0,
+        skippedTopics: 0,
+        sections: 0,
+        skippedSections: 0,
+      };
 
-      // --- 2. Перша секція ---
-      let currentSectionName;
-      const firstSectionLine = lines[sectionLineIdx].startsWith('**')
-        ? lines[sectionLineIdx].substring(2).trim()
-        : lines[sectionLineIdx].trim();
-      [currentSectionName] = firstSectionLine.split(';').map(s => s.trim());
+      const finish = () => {
+        setImportedWordsCount(prev => prev + 1);
+        setTimeout(() => {
+          Alert.alert(
+            '✅ Імпорт завершено',
+            `Слова: додано ${stats.words}, пропущено ${stats.skippedWords}\n` +
+              `Теми: додано ${stats.topics}, пропущено ${stats.skippedTopics}\n` +
+              `Секції: додано ${stats.sections}, пропущено ${stats.skippedSections}`,
+          );
+        }, 500);
+      };
 
-      // --- 3. Парсимо першу тему ---
-      let topicLineIdx = sectionLineIdx + 1;
-      while (lines[topicLineIdx].startsWith('//')) topicLineIdx++;
-      const firstTopicLine = lines[topicLineIdx].startsWith('*')
-        ? lines[topicLineIdx].substring(1).trim()
-        : lines[topicLineIdx].trim();
-      const [firstTopicName, firstTopicLink] = firstTopicLine
-        .split(';')
-        .map(s => s.trim());
-
-      // sections — масив секцій з темами
-      let sections = [
-        {
-          name: currentSectionName,
-          topics: [
-            {name: firstTopicName, link: firstTopicLink || '', words: []},
-          ],
-        },
-      ];
-      let currentSection = sections[0];
-      let currentTopic = currentSection.topics[0];
-
-      // --- 4. Парсимо решту рядків ---
-      for (let i = topicLineIdx + 1; i < lines.length; i++) {
-        const line = lines[i];
-        if (!line || line.startsWith('//')) continue;
-
-        if (line.startsWith('**')) {
-          const sectionLine = line.substring(2).trim();
-          const [secName] = sectionLine.split(';').map(s => s.trim());
-          currentSection = {name: secName, topics: []};
-          sections.push(currentSection);
-          currentTopic = null;
-        } else if (line.startsWith('*')) {
-          // нова тема
-          const topicLine = line.substring(1).trim();
-          const [topicName, topicLink] = topicLine
-            .split(';')
-            .map(s => s.trim());
-          currentTopic = {name: topicName, link: topicLink || '', words: []};
-          currentSection.topics.push(currentTopic);
-        } else {
-          // Формат: word;group_key;type;translation;img
-          const parts = line.split(';').map(s => s.trim()); // ← забули цей рядок!
-          const rawWord = parts[0];
-          if (!rawWord) continue;
-          //   const word = reversImportCSV ? '' : rawWord;
-          //   const translation = reversImportCSV ? rawWord : parts[3] || '';
-          const word = reversImportCSV ? parts[3] || '' : rawWord;
-          const translation = reversImportCSV ? rawWord : parts[3] || '';
-          const wordCount = rawWord.trim().split(/\s+/).length;
-          const group_key = parts[1] || (wordCount === 1 ? rawWord : '');
-          const type = parts[2] || (wordCount === 1 ? 'word' : 'phrase');
-          const img = parts[4] || '';
-          currentTopic.words.push({word, group_key, type, translation, img});
-        }
-      }
-
-      // --- 5. Запис у БД ---
       const db = openDatabase();
       db.transaction(tx => {
-        let localImportedWordsCount = 0;
         let sectionIdx = 0;
 
         function nextSection() {
           if (sectionIdx >= sections.length) {
-            setTimeout(() => {
-              Alert.alert(
-                '✅ Успіх',
-                `Імпортовано ${localImportedWordsCount} слів.`,
-              );
-            }, 500);
-            setImportedWordsCount(prev => prev + 1); // ← замість loadWords()
+            finish();
             return;
           }
-
           const section = sections[sectionIdx];
+          const goNext = () => {
+            sectionIdx++;
+            nextSection();
+          };
+
           tx.executeSql(
             'SELECT id FROM sections WHERE name = ?',
             [section.name],
-            (_, sectionResult) => {
-              let sectionId;
-              if (sectionResult.rows.length > 0) {
-                sectionId = sectionResult.rows.item(0).id;
-                proceedWithTopics(tx, sectionId, section.topics, () => {
-                  sectionIdx++;
-                  nextSection();
-                });
+            (_, res) => {
+              if (res.rows.length > 0) {
+                stats.skippedSections++;
+                proceedWithTopics(res.rows.item(0).id, section.topics, goNext);
               } else {
                 tx.executeSql(
                   'SELECT MAX(pn) as maxPn FROM sections',
                   [],
-                  (_, maxResult) => {
-                    const maxPn = maxResult.rows.item(0).maxPn;
+                  (_, maxRes) => {
+                    const maxPn = maxRes.rows.item(0).maxPn;
                     const newPn = maxPn != null ? maxPn + 1 : 1;
                     tx.executeSql(
-                      'INSERT INTO sections (name, pn) VALUES (?, ?)',
-                      [section.name, newPn],
-                      (_, insertResult) => {
-                        sectionId = insertResult.insertId;
-                        proceedWithTopics(tx, sectionId, section.topics, () => {
-                          sectionIdx++;
-                          nextSection();
-                        });
+                      'INSERT INTO sections (name, link, pn) VALUES (?, ?, ?)',
+                      [section.name, section.link || '', newPn],
+                      (_, insRes) => {
+                        stats.sections++;
+                        proceedWithTopics(
+                          insRes.insertId,
+                          section.topics,
+                          goNext,
+                        );
                       },
-                      err => Alert.alert('Помилка', 'Не вдалося додати секцію'),
+                      () => Alert.alert('Помилка', 'Не вдалося додати секцію'),
                     );
                   },
-                  err =>
-                    Alert.alert('Помилка', 'Не вдалося отримати pn секції'),
+                  () => Alert.alert('Помилка', 'Не вдалося отримати pn секції'),
                 );
               }
             },
-            err => Alert.alert('Помилка', 'Не вдалося перевірити секцію'),
+            () => Alert.alert('Помилка', 'Не вдалося перевірити секцію'),
           );
         }
 
-        function proceedWithTopics(tx, sectionId, topics, onDone) {
+        function proceedWithTopics(sectionId, topics, onDone) {
           let topicIdx = 0;
 
           function nextTopic() {
@@ -722,101 +654,101 @@ const WordsListLevels = () => {
               onDone();
               return;
             }
-
             const topic = topics[topicIdx];
+            const goNext = () => {
+              topicIdx++;
+              nextTopic();
+            };
+
             tx.executeSql(
               'SELECT id FROM topics WHERE name = ? AND section_id = ?',
               [topic.name, sectionId],
-              (_, topicResult) => {
-                let topicId;
-                if (topicResult.rows.length > 0) {
-                  topicId = topicResult.rows.item(0).id;
-                  insertWords(tx, topicId, topic.words, () => {
-                    topicIdx++;
-                    nextTopic();
-                  });
+              (_, res) => {
+                if (res.rows.length > 0) {
+                  stats.skippedTopics++;
+                  insertWords(res.rows.item(0).id, topic.words, goNext);
                 } else {
                   tx.executeSql(
                     'SELECT MAX(pn) as maxPn FROM topics WHERE section_id = ?',
                     [sectionId],
-                    (_, maxResult) => {
-                      const maxPn = maxResult.rows.item(0).maxPn;
+                    (_, maxRes) => {
+                      const maxPn = maxRes.rows.item(0).maxPn;
                       const newPn = maxPn != null ? maxPn + 1 : 1;
                       tx.executeSql(
                         'INSERT INTO topics (name, section_id, pn, link) VALUES (?, ?, ?, ?)',
                         [topic.name, sectionId, newPn, topic.link || ''],
-                        (_, insertResult) => {
-                          topicId = insertResult.insertId;
-                          insertWords(tx, topicId, topic.words, () => {
-                            topicIdx++;
-                            nextTopic();
-                          });
+                        (_, insRes) => {
+                          stats.topics++;
+                          insertWords(insRes.insertId, topic.words, goNext);
                         },
-                        err => Alert.alert('Помилка', 'Не вдалося додати тему'),
+                        () => Alert.alert('Помилка', 'Не вдалося додати тему'),
                       );
                     },
-                    err =>
-                      Alert.alert('Помилка', 'Не вдалося отримати pn теми'),
+                    () => Alert.alert('Помилка', 'Не вдалося отримати pn теми'),
                   );
                 }
               },
-              err => Alert.alert('Помилка', 'Не вдалося перевірити тему'),
+              () => Alert.alert('Помилка', 'Не вдалося перевірити тему'),
             );
           }
 
           nextTopic();
         }
 
-        function insertWords(tx, topicId, words, cb) {
+        function insertWords(topicId, words, cb) {
           if (!words || !words.length) return cb();
           tx.executeSql(
             'SELECT MAX(pn) as maxPn FROM words WHERE topic_id = ?',
             [topicId],
-            (_, maxResult) => {
-              let pn = maxResult.rows.item(0).maxPn || 0;
+            (_, maxRes) => {
+              let pn = maxRes.rows.item(0).maxPn || 0;
               let wordIdx = 0;
 
               function nextWord() {
                 if (wordIdx >= words.length) return cb();
                 const {word, group_key, type, translation, img} =
                   words[wordIdx];
+                const skip = () => {
+                  stats.skippedWords++;
+                  wordIdx++;
+                  nextWord();
+                };
+
+                // Дублікат: збіг за всіма заповненими полями (як на сайті)
+                let q = 'SELECT id FROM words WHERE topic_id = ?';
+                const p = [topicId];
+                if (word) {
+                  q += ' AND word = ?';
+                  p.push(word);
+                }
+                if (translation) {
+                  q += ' AND translation = ?';
+                  p.push(translation);
+                }
+
                 tx.executeSql(
-                  'SELECT id FROM words WHERE (CASE WHEN ? = 1 THEN translation ELSE word END) = ? AND topic_id = ?',
-                  [
-                    reversImportCSV ? 1 : 0,
-                    reversImportCSV ? translation : word,
-                    topicId,
-                  ],
-                  (_, wordResult) => {
-                    if (wordResult.rows.length === 0) {
-                      pn++;
-                      tx.executeSql(
-                        'INSERT INTO words (word, group_key, type, translation, img, topic_id, pn) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                        [word, group_key, type, translation, img, topicId, pn],
-                        () => {
-                          localImportedWordsCount++;
-                          wordIdx++;
-                          nextWord();
-                        },
-                        err => {
-                          wordIdx++;
-                          nextWord();
-                        },
-                      );
-                    } else {
-                      wordIdx++;
-                      nextWord();
-                    }
+                  q,
+                  p,
+                  (_, wordRes) => {
+                    if (wordRes.rows.length > 0) return skip();
+                    pn++;
+                    tx.executeSql(
+                      'INSERT INTO words (word, group_key, type, translation, img, topic_id, pn) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                      [word, group_key, type, translation, img, topicId, pn],
+                      () => {
+                        stats.words++;
+                        wordIdx++;
+                        nextWord();
+                      },
+                      () => skip(),
+                    );
                   },
-                  err => {
-                    wordIdx++;
-                    nextWord();
-                  },
+                  () => skip(),
                 );
               }
               nextWord();
             },
-            err => cb(),
+            () => cb(),
           );
         }
 
