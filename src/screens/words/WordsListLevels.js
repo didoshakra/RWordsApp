@@ -3,7 +3,6 @@
 //Запис озвучки нет- працює але >3 записів вже помилка+ індикатор
 
 import React, {useContext, useState, useEffect, useRef} from 'react';
-import {AZURE_KEY} from '@/config/secrets';
 import {parseImportText} from '@/components/web/importParser';
 
 import {
@@ -64,7 +63,6 @@ const WordsListLevels = () => {
   // Експорт даних на сайт
   const [showExport, setShowExport] = useState(false);
   const [exportData, setExportData] = useState(null);
-  // --- НАЛАШТУВАННЯ AZURE ---
 
   //   Колір
   const {sizes, getColorScheme, isDarkMode} = useContext(ThemeContext);
@@ -197,18 +195,6 @@ const WordsListLevels = () => {
         },
       );
     });
-  };
-
-  // === Запис ToAudio =======================================
-  // --- ДОПОМІЖНІ ФУНКЦІЇ ДЛЯ РОЗБИТТЯ ТА AZURE ---
-
-  const splitTextIntoChunks = (text, limit) => {
-    const words = text.trim().split(/\s+/);
-    const chunks = [];
-    for (let i = 0; i < words.length; i += limit) {
-      chunks.push(words.slice(i, i + limit).join(' '));
-    }
-    return chunks;
   };
 
   const saveSelectedToAudio = async ids => {
@@ -1211,7 +1197,6 @@ const WordsListLevels = () => {
           onImport={importCSV}
           onTranslate={handleTranslate}
           onExportWordsToSite={handleExport}
-          onSaveToAudio={saveSelectedToAudio}
           onImportText={() =>
             navigation.navigate('ImportText', {sections: tSections})
           }

@@ -368,9 +368,6 @@ const NotesListLevels = () => {
             });
           }}
           onDelete={confirmDeleteRecord}
-          //   onImport={importNotes}
-          //   onExportWordsToSite={handleExport}
-          //   onSaveToAudio={saveSelectedToAudio}
           sectionId={'theme_id'} //🔒 Прив’язка переміщення до певного значення поля
           sectionName={'theme_name'} //Назва теми
           beforeSectionName={'Тема'} // Назва перед: назвою теми

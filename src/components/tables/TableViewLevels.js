@@ -96,7 +96,6 @@ const TableViewLevels = ({
   onAdd,
   onEdit,
   onDelete,
-  onSaveToAudio,
   onImport,
   onImportText,
   onTranslate,
@@ -1211,22 +1210,6 @@ const TableViewLevels = ({
                   </TouchableOpacity>
                 )}
 
-                {onSaveToAudio && (
-                  <TouchableOpacity
-                    style={[styles.fabItem, {backgroundColor: cBtnBg}]}
-                    onPress={() => {
-                      setFabMenuVisible(false);
-                      onSaveToAudio(selectedRows);
-                      setSelectedRows([]);
-                      setSelectedRowsData([]);
-                      setSelectedRowData(null);
-                    }}>
-                    <MaterialIcons name="audio-file" color={cIcon} size={22} />
-                    <Text style={[styles.fabItemText, {color: cBtnText}]}>
-                      Записати звук
-                    </Text>
-                  </TouchableOpacity>
-                )}
                 {!showPlayer && (
                   <TouchableOpacity
                     style={[styles.fabItem, {backgroundColor: cBtnBg}]}

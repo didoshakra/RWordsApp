@@ -15,7 +15,6 @@ const defaultSettings = {
   //   selectedTopics: ['*'], // Всі теми/[3,5]-Тема 3,5
   selectedTopics: [], // /[3,5]
   knowFilter: '*', // '*', '0', або '1' — тимчасове значення
-  voiceNet: true, // переклад з інтернету чи автономно
   translateWord: true, // показувати переклад
   enableRepeatTranslation: true, // повторювати переклад
   stopBetweenTranslation: false, // зупинка після перекладу
@@ -24,14 +23,8 @@ const defaultSettings = {
   toLanguage: 'en-GB', //мова перекладу
   lastWordIndex: 0, // index останнього слова що слухалось
   reverseOrder: false, //для зміни послідовності відтворення (оигінал/переклад)
-  reversImportCSV: false, // ← додати
   reversTranslate: false, // ← додати
   wordTypeFilter: [], // порожній = всі типи
-  // --- ДОДАЄМО НАЛАШТУВАННЯ AZURE СЮДИ ---
-  azureBreak: 1000, // пауза між рядками/частинами(в мс)
-  azureVoice: 'uk-UA-OstapNeural',
-  azureRate: '0%',
-  azurePitch: '0%',
   // ---------------------------------------
   voiceByLanguage: {
     originalVoice: 'uk-ua-x-hfd-local', //жін'uk-UA': 'voiceId'
