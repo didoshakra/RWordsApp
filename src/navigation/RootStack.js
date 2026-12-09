@@ -45,7 +45,6 @@ import LessonTopicsScreen from '@/screens/lessons/LessonTopicsScreen';
 import LessonRulesScreen from '@/screens/lessons/LessonRulesScreen';
 import LessonsAdd from '@/screens/lessons/LessonFormScreen';
 import LessonsEdit from '@/screens/lessons/LessonFormScreen';
-import FreeDialogueScreen from '@/screens/dialog/FreeDialogueScreen';
 
 //Створення власного стеку
 const Stack = createNativeStackNavigator(); //функція, яка повертає об’єкт, що містить 2 властивості: Screenі Navigator.
@@ -258,11 +257,6 @@ export default function RootStack() {
       <Stack.Screen
         name="LessonsEdit"
         component={LessonsEdit}
-        options={{headerShown: false}}
-      />
-      <Stack.Screen
-        name="FreeDialogueScreen"
-        component={FreeDialogueScreen}
         options={{headerShown: false}}
       />
 

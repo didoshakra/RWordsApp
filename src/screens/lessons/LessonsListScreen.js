@@ -12,10 +12,14 @@ import {ThemeContext} from '@/context/ThemeContext';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import TableViewLevels from '@/components/tables/TableViewLevels';
 import SiteContentHint from '@/components/web/SiteContentHint';
+import {SettingsContext} from '@/context/SettingsContext';
+import {buildLessonPrompt} from '@/utils/lessonPrompt';
 import {
   getAllLessons,
   deleteLessons,
   updateLessonsPn,
+  getLessonTopicsData,
+  getLessonRules,
 } from '@/db/lessons/lessonsActions';
 
 const STATUS_ICONS = {planned: '⏳', learning: '🔄', done: '✅'};
@@ -23,6 +27,7 @@ const STATUS_ICONS = {planned: '⏳', learning: '🔄', done: '✅'};
 const LessonsListScreen = () => {
   const [tData, setTData] = useState([]);
   const navigation = useNavigation();
+  const {settings} = useContext(SettingsContext);
 
   // Колір
   const {sizes, getColorScheme, isDarkMode} = useContext(ThemeContext);
@@ -99,6 +104,31 @@ const LessonsListScreen = () => {
     }
   };
 
+  // Промпт для діалогу за уроком (тема, слова, правила) -> «Поділитися»
+  const sharePrompt = async lesson => {
+    if (!lesson) return;
+    try {
+      const [data, rules] = await Promise.all([
+        getLessonTopicsData(lesson.id),
+        getLessonRules(lesson.id),
+      ]);
+      if (data.words.length === 0 && rules.length === 0) {
+        Alert.alert('Порожній урок', 'У цьому уроці немає ні слів, ні правил.');
+        return;
+      }
+      const message = buildLessonPrompt({
+        lesson,
+        words: data.words,
+        rules,
+        practiceLang: settings?.toLanguage ?? 'en-GB',
+      });
+      await Share.share({message});
+    } catch (error) {
+      console.log('Помилка формування промпту:', error);
+      Alert.alert('Помилка', 'Не вдалося сформувати промпт');
+    }
+  };
+
   const columns = [
     {
       label: '№',
@@ -161,7 +191,7 @@ const LessonsListScreen = () => {
         <TableViewLevels
           data={tData}
           setData={setTData}
-          columns={columns} 
+          columns={columns}
           title={'Уроки'}
           indexScheme={indexScheme}
           sortField={'pn'}
@@ -173,6 +203,14 @@ const LessonsListScreen = () => {
           onSavePn={reindexed => updateLessonsPn(reindexed).then(loadLessons)}
           onRefresh={loadLessons}
           onCellPress={handleCellPress}
+          extraActions={[
+            {
+              label: 'Промпт для діалогу',
+              icon: 'chat',
+              single: true,
+              onPress: sharePrompt,
+            },
+          ]}
         />
       </View>
     </SafeAreaView>

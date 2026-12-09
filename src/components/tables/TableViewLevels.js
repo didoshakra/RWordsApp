@@ -115,6 +115,7 @@ const TableViewLevels = ({
   openRuleField, // Для правил rele_id
   onToggleFlag, // (id, accessor, newValue) — тап на зірку/прапорець у рядку
   onCellPress, // (item, accessor) — тап на клітинку колонки type: 'link' (напр. кількість тем/правил уроку)
+  extraActions = [], // [{label, icon, single, onPress}] — додаткові пункти меню
 }) => {
   const {sizes, getColorScheme} = useContext(ThemeContext);
   const sPageTitleFont = sizes.sPageTitleFont;
@@ -1209,6 +1210,27 @@ const TableViewLevels = ({
                     </Text>
                   </TouchableOpacity>
                 )}
+
+                {extraActions
+                  .filter(a => !a.single || hasOneSelectedRow)
+                  .map(a => (
+                    <TouchableOpacity
+                      key={a.label}
+                      style={[styles.fabItem, {backgroundColor: cBtnBg}]}
+                      onPress={() => {
+                        setFabMenuVisible(false);
+                        a.onPress(
+                          a.single
+                            ? data.find(d => d.id === selectedRows[0])
+                            : data.filter(d => selectedRows.includes(d.id)),
+                        );
+                      }}>
+                      <MaterialIcons name={a.icon} color={cIcon} size={22} />
+                      <Text style={[styles.fabItemText, {color: cBtnText}]}>
+                        {a.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
 
                 {!showPlayer && (
                   <TouchableOpacity

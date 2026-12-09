@@ -118,9 +118,7 @@ const Words = () => {
         else if (translationX < -SWIPE_THRESHOLD) handleCommand('next');
       } else {
         // вертикальний свайп
-        // if (translationY < -SWIPE_THRESHOLD) handleCommand('prev_topic');
-        // else if (translationY > SWIPE_THRESHOLD) handleCommand('next_topic');
-        if (translationY < -SWIPE_THRESHOLD) handleCommand('next_topic');
+           if (translationY < -SWIPE_THRESHOLD) handleCommand('next_topic');
         else if (translationY > SWIPE_THRESHOLD) handleCommand('prev_topic');
       }
     });
@@ -191,9 +189,7 @@ const Words = () => {
   const cErrorOn = tc.errorOn;
   const cTopicName = tc.headerOn;
 
-  //   changeNavigationBarColor(cPageBorderBg, !isDarkMode); //колір Navigation Bar , true - світлі іконки
-  //переніс в UseEffect
-  // ✅ Navigation bar color — тільки при зміні теми або кольору
+    // ✅ Navigation bar color — тільки при зміні теми або кольору
   useEffect(() => {
     changeNavigationBarColor(cPageBorderBg, !isDarkMode);
   }, [cPageBorderBg, isDarkMode]);
@@ -442,23 +438,14 @@ const Words = () => {
         setIsRunning(true);
         setWordIndex(0);
         setShowTranslation(false);
-        // setIsKnownEffect(2); // для ефекту "я знаю"
-        // setSettings(prev => ({
-        //   ...prev,
-        //   lastWordIndex: wordData[wordIndex]?.id ?? -1, // якщо wordIndex валідний
-        // }));
         break;
       case 'continue': //▶️ Продовжити
         if (wordData.length === 0) return;
         setVoiceCommand('continue');
         setIsStarted(true);
         setIsRunning(true);
-        // console.log(
-        //   'Words.js/handleCommand/start/continue/idx=',
-        //   lastWordIndex,
-        // );
+
         const idx = findWordIndexById(wordData, lastWordIndex);
-        // console.log('Words.js/handleCommand/start/continue/idx=', idx);
         setWordIndex(idx > -1 ? idx : 0); // якщо не знайшли, почати з першого слова
         setShowTranslation(false);
 
@@ -476,22 +463,18 @@ const Words = () => {
         break;
       case 'to_begin': //   🧠 На початок
         if (!isStarted) return; //Вихід
-        // isVoiceCommandRef.current = 'to_begin';
-        setVoiceCommand('to_begin'); //Скидання показу команди
         setIsStarted(false);
         setIsRunning(false);
         setSettings(prev => ({
           ...prev,
           lastWordIndex: wordData[wordIndex]?.id ?? -1, // якщо wordIndex валідний
         }));
-        // setWordIndex(0);
         setShowTranslation(false);
         stopSpeak(); // викликаємо функцію переходу назад
         break;
 
       case 'stop': // 🛑 Стоп
         if (!isStarted) return; //Вихід
-        // isVoiceCommandRef.current = 'stop';
         setVoiceCommand('stop'); //Скидання показу команди
         if (timerRef.current) clearTimeout(timerRef.current); // Очистити таймер
         setIsRunning(false);
@@ -501,7 +484,6 @@ const Words = () => {
 
       case 'next': // ⏭️ Далі після Стоп
         if (!isStarted) return; //Вихід
-        // isVoiceCommandRef.current = 'next';
         setVoiceCommand('next'); //Скидання показу команди
         setIsRunning(true);
         nextWord();
@@ -520,7 +502,6 @@ const Words = () => {
 
       case 'back': // ⏭️ Назад iз stop
         if (!isStarted) return; //Вихід
-        // isVoiceCommandRef.current = 'back';
         setVoiceCommand('back'); //Скидання показу команди
         setIsRunning(false);
         if (timerRef.current) clearTimeout(timerRef.current);
@@ -529,7 +510,6 @@ const Words = () => {
 
       case 'know': // ✅ Знаю
         if (!isStarted) return; //Вихід
-        // isVoiceCommandRef.current = 'know';
         setVoiceCommand('know'); //Скидання показу команди
         getCommandRelatedIndex(); //Функція визначення попереднє чи текуче слово
         updateWord(1); //Зміна в БД
@@ -538,7 +518,6 @@ const Words = () => {
 
       case 'dont_know': // ❌ Не знаю
         if (!isStarted) return; //Вихід
-        // isVoiceCommandRef.current = 'dont_know';
         setVoiceCommand('dont_know'); //Скидання показу команди
         getCommandRelatedIndex(); //Функція визначення попереднє чи текуче слово
         updateWord(0); //Зміна в БД
@@ -571,7 +550,6 @@ const Words = () => {
   const updateWord = knowValue => {
     const index = lastKnowRef.current ? wordIndex - 1 : wordIndex;
     const word = wordData[index];
-    // console.log('updateWord:', {index, word, knowValue});
     if (!word) return;
 
     openDatabase().transaction(tx => {
@@ -1341,9 +1319,6 @@ const styles = StyleSheet.create({
   wordsContainer: {
     flex: 1,
     justifyContent: 'center',
-    // backgroundColor: '#ff1',
-    // alignItems: 'center',
-    // marginVertical: '1%',
     marginHorizontal: '1%',
     paddingVertical: '1%',
     paddingHorizontal: '1%',

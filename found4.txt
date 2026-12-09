@@ -1,0 +1,7 @@
+﻿
+src\screens\notes\NotesListLevels.js:22:import {Buffer} from 'buffer'; // Для озвучки Azure
+src\screens\rules\RulesListLevels.js:10:import {Buffer} from 'buffer'; // Для озвучки Azure
+src\screens\words\WordsListLevels.js:29:import {Buffer} from 'buffer'; // Для озвучки Azure
+src\screens\words\WordsListLevels.js:251:        Buffer.from(arrayBuffer).toString('base64'),
+
+

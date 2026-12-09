@@ -198,7 +198,7 @@ const WordEdit = ({route}) => {
   //Назви полів вводу
   const fieldLabels = {
     topic_id: 'Тема',
-    word: 'Слово',
+    word: 'Оригінал',
     translation: 'Переклад',
     know: 'Рівень знання',
     group_key: 'Група',
