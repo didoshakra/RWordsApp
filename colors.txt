@@ -1,0 +1,22 @@
+﻿
+src\context\ThemeContext.js:323:    cT11: unTheme[11],
+src\context\ThemeContext.js:324:    cT12: unTheme[12],
+src\context\ThemeContext.js:346:    cBg11: !isDarkMode ? unTheme[11] : unTheme[11], //Triad-Lite(
+Secondary)/
+src\context\ThemeContext.js:347:    cBg12: !isDarkMode ? unTheme[12] : unTheme[12], //Triad1(Seco
+ndary)/
+src\context\ThemeContext.js:419:    ctBgActSL: cBgSecL,
+src\context\ThemeContext.js:426:    ctBtnBgCA: cBgComA,
+src\context\ThemeContext.js:429:    ctBtnBgActCA: cBgComA,
+src\context\ThemeContext.js:432:    ctPageHeadTitleText: OnBgSecA,
+src\context\ThemeContext.js:435:    ctModalBg: cBgSecL,
+src\context\ThemeContext.js:436:    ctModalText: cOnBgSecL,
+src\context\ThemeContext.js:446:    ctIcon1: cTh12,
+src\context\ThemeContext.js:447:    ctIconAct1: cTh11,
+src\context\ThemeContext.js:448:    ctIcOnBgAct1: cTh10,
+src\components\settings\colors\ModelColors.js:199:              backgroundColor: tc.cBg11, //Колі
+р
+src\components\settings\colors\ModelColors.js:210:              backgroundColor: tc.cBg12, //Колі
+р
+
+

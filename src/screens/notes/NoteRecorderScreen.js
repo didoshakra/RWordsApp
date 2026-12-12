@@ -29,6 +29,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import {PERMISSIONS, request, check, RESULTS} from 'react-native-permissions';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import NoteRecorderHelp from './NoteRecorderHelp';
 
 import {
   getOrCreateTodaySection,
@@ -41,7 +42,6 @@ import {
   deleteNote,
   getNotesByTheme,
 } from '../../db/notes/noteActions';
-import NoteRecorderHelpModal from './NoteRecorderHelpModal'; // шлях підправ під свою структуру
 
 const useTheme = () => {
   const isDarkMode = useColorScheme() === 'dark';
@@ -581,20 +581,10 @@ const NoteRecorderScreen = () => {
 
           <Text style={[styles.headerTitle, {color: cPageOn}]}>Записник</Text>
 
-          <View style={styles.headerRightGroup}>
-            <NoteRecorderHelpModal pcOn={cPageOn} />
-            <TouchableOpacity onPress={() => setShowSettings(true)}>
-              <Ionicons name="settings-outline" size={22} color={cPageOn} />
-            </TouchableOpacity>
-          </View>
+          <NoteRecorderHelp pcOn={cPageOn} />
         </View>
         {/* ── Шапка ── */}
         <View style={styles.langRow}>
-          {/* <TouchableOpacity onPress={() => navigation.navigate('Home')}>
-            <Ionicons name="arrow-back" size={22} color={cPageOn} />
-          </TouchableOpacity>
-          <NoteRecorderHelpModal pcOn={cPageOn} /> */}
-
           <TouchableOpacity
             style={styles.headerTitleTouchable}
             disabled={isAwaitingTheme}
@@ -606,23 +596,6 @@ const NoteRecorderScreen = () => {
               {isAwaitingTheme ? 'Нова тема...' : themeName}
             </Text>
           </TouchableOpacity>
-
-          {/* <TouchableOpacity
-            onPress={() => {
-              const next = !autoRecognize;
-              setAutoRecognize(next);
-              saveSetting(KEY_AUTO_RECOGNIZE, next);
-            }}>
-            <FontAwesome
-              name="microphone"
-              size={20}
-              color={autoRecognize ? '#ffd11a' : cLoadText}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => setShowSettings(true)}>
-            <Ionicons name="settings-outline" size={22} color={cPageOn} />
-          </TouchableOpacity> */}
         </View>
 
         {/* ── Модалка налаштувань (пауза) ── */}

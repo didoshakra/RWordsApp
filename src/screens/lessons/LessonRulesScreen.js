@@ -35,6 +35,7 @@ import {
   removeRulesFromLesson,
   updateLessonRulesPn,
 } from '@/db/lessons/lessonsActions';
+import LessonRulesHelp from './LessonRulesHelp';
 
 const LessonRulesScreen = () => {
   const navigation = useNavigation();
@@ -162,6 +163,7 @@ const LessonRulesScreen = () => {
             sizeIcon={sPageHeadIcon}
             titleText={'Правила уроку'}
           />
+          <LessonRulesHelp pcOn={cPageHeadText} indexScheme={indexScheme} />
         </View>
 
         <TableViewLevels
@@ -170,6 +172,7 @@ const LessonRulesScreen = () => {
           columns={columns}
           title={lessonTitle || 'Правила уроку'}
           indexScheme={indexScheme}
+          hidePlayer
           sortField={'pn'}
           onAdd={openPicker}
           onEdit={activeRow =>

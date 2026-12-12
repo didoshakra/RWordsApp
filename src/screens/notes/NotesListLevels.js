@@ -19,8 +19,6 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation, useFocusEffect} from '@react-navigation/native';
 import changeNavigationBarColor from 'react-native-navigation-bar-color'; //змінити колір Navigation Bar
 
-import {Buffer} from 'buffer'; // Для озвучки Azure
-
 import {ThemeContext} from '@/context/ThemeContext';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import TableViewLevels from '@/components/tables/TableViewLevels';
@@ -31,7 +29,6 @@ import {handleSQLError} from '@/db/dbUtils';
 import {updateNotesPn} from '@/db/notes/noteActions';
 
 const NotesListLevels = () => {
-  const [loading, setLoading] = useState(false); //Стан завантаження
   const [tData, setTData] = useState([]); // нотатки
   const [tThemes, setTThemes] = useState([]); // note_themes
   const [tSection, setTSection] = useState([]); // note_section
@@ -143,17 +140,6 @@ const NotesListLevels = () => {
     });
   };
 
-  // === Запис ToAudio =======================================
-  const splitTextIntoChunks = (text, limit) => {
-    const words = text.trim().split(/\s+/);
-    const chunks = [];
-    for (let i = 0; i < words.length; i += limit) {
-      chunks.push(words.slice(i, i + limit).join(' '));
-    }
-    return chunks;
-  };
-
-  /////////////////////////////////////////////////////////////////////////
   // Підтвердження видалення нотаток
   const confirmDeleteRecord = ids => {
     Alert.alert(
@@ -348,7 +334,6 @@ const NotesListLevels = () => {
         </View>
         {/* Body of the page */}
         <TableViewLevels
-          loading={loading}
           data={tData} // нотатки
           onRefresh={loadNotes}
           dataLevel1={tThemes} // теми
@@ -357,6 +342,7 @@ const NotesListLevels = () => {
           columns={columns}
           title={'Нотатки по темах'}
           indexScheme={indexScheme}
+          hidePlayer
           onSavePn={handleSavePn}
           sortField={'pn'} // pn тепер працює — MAX(pn)+1 при вставці
           onAdd={() => {

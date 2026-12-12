@@ -9,6 +9,9 @@ module.exports = [
   '#52525b',
   '#3f3f46',
   '#27272a',
-  '#18181b',
   '#09090B',
+  '#b45309', //10-Akcent
+  '#1d4ed8', //11-Akcent1
+  '#e5e7eb', //12-Secondery/Легкий фон
+  '#bfdbfe', //13 — accentBg
 ];

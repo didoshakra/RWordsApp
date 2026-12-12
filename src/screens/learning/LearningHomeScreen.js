@@ -1,9 +1,5 @@
 // src/screens/learning/LearningHomeScreen.js
-//
-// Точка входу в розділ "Навчання". Три великі картки:
-//   1. Правила      -> route RulesListLevels
-//   2. Уроки        -> route LessonsListScreen
-//   3. Вчити слова  -> route Words (слухай і оцінюй: знаю / не знаю)
+
 import React, {useContext} from 'react';
 import {
   View,
@@ -19,23 +15,26 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
 import {ThemeContext} from '@/context/ThemeContext';
 
-const ACCENT_BG = '#ffd11a'; // жовтий акцент для головної дії
-const ACCENT_ON = '#1a1a1a'; // темний текст, щоб читався в обох темах
-
 const LearningHomeScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const {isDarkMode, getColorScheme} = useContext(ThemeContext);
   const scheme = getColorScheme(1);
 
-  const cPageBorderBg = scheme.pageBg;
+  // Кольори компонента
+  const cPageBg = scheme.pageBg;
   const cStatusBarBg = scheme.pageBg;
-  const cCardContainer = scheme.cardBg;
-  const cCardBorder = scheme.cardBorder;
   const cPageOn = scheme.pageOn;
-  const cBtnBg = scheme.buttonBg;
-  const cBtnText = scheme.buttonOn;
-  const cBtnBorder = scheme.border;
+
+  const cCardContainerBg = scheme.cardBg;
+  const cCardContainerBorder = scheme.cardBorder;
+
+  const cButtonBg = scheme.buttonBg;
+  const cButtonOn = scheme.buttonOn;
+  const cButtonBorder = scheme.border;
+
+  const cAccentBg = scheme.accentBg;
+  const cAccentOn = scheme.accentOn;
 
   return (
     <View
@@ -45,16 +44,20 @@ const LearningHomeScreen = () => {
         paddingBottom: insets.bottom,
         paddingLeft: insets.left,
         paddingRight: insets.right,
-        backgroundColor: cPageBorderBg,
+        backgroundColor: cPageBg,
       }}>
       <StatusBar
         barStyle={isDarkMode ? 'light-content' : 'dark-content'}
         backgroundColor={cStatusBarBg}
       />
+
       <View
         style={[
           styles.pageContainer,
-          {backgroundColor: cCardContainer, borderColor: cCardBorder},
+          {
+            backgroundColor: cCardContainerBg,
+            borderColor: cCardContainerBorder,
+          },
         ]}>
         {/* Шапка */}
         <View style={styles.header}>
@@ -65,24 +68,29 @@ const LearningHomeScreen = () => {
             hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
             <Ionicons name="arrow-back" size={22} color={cPageOn} />
           </TouchableOpacity>
+
           <Text style={[styles.headerTitle, {color: cPageOn}]}>Навчання</Text>
+
           <View style={styles.headerSpacer} />
         </View>
 
-        {/* Дві великі картки */}
+        {/* Картки */}
         <View style={styles.cards}>
           <TouchableOpacity
             style={[
               styles.card,
-              {backgroundColor: cBtnBg, borderColor: cBtnBorder},
+              {
+                backgroundColor: cButtonBg,
+                borderColor: cButtonBorder,
+              },
             ]}
             onPress={() => navigation.navigate('RulesListLevels')}
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel="Правила. Граматика з прикладами">
-            <MaterialIcons name="menu-book" size={52} color={cBtnText} />
-            <Text style={[styles.cardTitle, {color: cBtnText}]}>Правила</Text>
-            <Text style={[styles.cardSub, {color: cBtnText}]}>
+            <MaterialIcons name="menu-book" size={52} color={cButtonOn} />
+            <Text style={[styles.cardTitle, {color: cButtonOn}]}>Правила</Text>
+            <Text style={[styles.cardSub, {color: cButtonOn}]}>
               граматика з прикладами
             </Text>
           </TouchableOpacity>
@@ -90,15 +98,18 @@ const LearningHomeScreen = () => {
           <TouchableOpacity
             style={[
               styles.card,
-              {backgroundColor: cBtnBg, borderColor: cBtnBorder},
+              {
+                backgroundColor: cButtonBg,
+                borderColor: cButtonBorder,
+              },
             ]}
             onPress={() => navigation.navigate('LessonsListScreen')}
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel="Уроки. Теми й правила за планом">
-            <MaterialIcons name="school" size={52} color={cBtnText} />
-            <Text style={[styles.cardTitle, {color: cBtnText}]}>Уроки</Text>
-            <Text style={[styles.cardSub, {color: cBtnText}]}>
+            <MaterialIcons name="school" size={52} color={cButtonOn} />
+            <Text style={[styles.cardTitle, {color: cButtonOn}]}>Уроки</Text>
+            <Text style={[styles.cardSub, {color: cButtonOn}]}>
               теми й правила за планом
             </Text>
           </TouchableOpacity>
@@ -107,17 +118,20 @@ const LearningHomeScreen = () => {
             style={[
               styles.card,
               styles.cardAccent,
-              {backgroundColor: ACCENT_BG, borderColor: cBtnBorder},
+              {
+                backgroundColor: cAccentBg,
+                borderColor: cButtonBorder,
+              },
             ]}
             onPress={() => navigation.navigate('Words')}
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel="Вчити слова. Слухай і оцінюй: знаю або не знаю">
-            <MaterialIcons name="headphones" size={52} color={ACCENT_ON} />
-            <Text style={[styles.cardTitle, {color: ACCENT_ON}]}>
+            <MaterialIcons name="headphones" size={52} color={cAccentOn} />
+            <Text style={[styles.cardTitle, {color: cAccentOn}]}>
               Вчити слова
             </Text>
-            <Text style={[styles.cardSub, {color: ACCENT_ON}]}>
+            <Text style={[styles.cardSub, {color: cAccentOn}]}>
               слухай і оцінюй: знаю / не знаю
             </Text>
           </TouchableOpacity>
@@ -176,7 +190,6 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   cardAccent: {
-    // акцентна картка виглядає трохи виразніше
     elevation: 8,
   },
   cardTitle: {

@@ -36,8 +36,8 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
 import {saveDialogueToSQLite} from '../../db/dialogueActions';
 import {SettingsContext} from '@/context/SettingsContext';
-import TranslatorHelpModal from './TranslatorHelpModal'; // шлях підправ під свою структу
 import TranslatorLanguageModal from './TranslatorLanguageModal';
+import TranslatorHelp from './TranslatorHelp';
 
 const useTheme = () => {
   const isDarkMode = useColorScheme() === 'dark';
@@ -526,12 +526,8 @@ const TranslatorScreen = () => {
 
           <Text style={[styles.headerTitle, {color: cPageOn}]}>Перекладач</Text>
 
-          <View style={styles.headerRightGroup}>
-            <TranslatorHelpModal pcOn={cPageOn} />
-            <TouchableOpacity onPress={() => setShowSettings(true)}>
-              <Ionicons name="settings-outline" size={22} color={cPageOn} />
-            </TouchableOpacity>
-          </View>
+          <TranslatorHelp pcOn={cPageOn} />
+
         </View>
 
         {/* ── Новий рядок: пара мов + швидкий реверс ── */}

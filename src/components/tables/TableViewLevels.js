@@ -14,11 +14,9 @@ import React, {
   useMemo,
   useCallback,
   useEffect,
-  useRef,
   useContext,
 } from 'react';
 import {
-  ActivityIndicator,
   View,
   Text,
   SectionList,
@@ -26,7 +24,6 @@ import {
   StyleSheet,
   Image,
   ScrollView,
-  Alert,
   Pressable,
   FlatList,
   Modal,
@@ -83,7 +80,6 @@ function ResizeDock({
 }
 
 const TableViewLevels = ({
-  loading, // Передаємо стан індикатора
   data,
   onRefresh, //Оновлення data
   setData,
@@ -100,9 +96,6 @@ const TableViewLevels = ({
   onImportText,
   onTranslate,
   onExportWordsToSite,
-  sectionId,
-  sectionName,
-  beforeSectionName = 'Секція',
   sortField = 'pn',
   translate,
   onAddTopic,
@@ -116,6 +109,7 @@ const TableViewLevels = ({
   onToggleFlag, // (id, accessor, newValue) — тап на зірку/прапорець у рядку
   onCellPress, // (item, accessor) — тап на клітинку колонки type: 'link' (напр. кількість тем/правил уроку)
   extraActions = [], // [{label, icon, single, onPress}] — додаткові пункти меню
+  hidePlayer = false, // сховати пункт «Озвучити» (правила, нотатки тощо)
 }) => {
   const {sizes, getColorScheme} = useContext(ThemeContext);
   const sPageTitleFont = sizes.sPageTitleFont;
@@ -152,8 +146,6 @@ const TableViewLevels = ({
   const [moveMode, setMoveMode] = useState(false);
   const [expandedLevel1, setExpandedLevel1] = useState({});
   const [expandedLevel2, setExpandedLevel2] = useState({});
-  //   const dataRef = useRef(data);
-  //   const changedPnRef = useRef(false);
   const [previewModal, setPreviewModal] = useState({visible: false, text: ''}); //Стан для модалки розкритття тексту
   const [columnWidths, setColumnWidths] = useState(
     columns.reduce((acc, col) => ({...acc, [col.accessor]: col.width}), {}),
@@ -1232,7 +1224,7 @@ const TableViewLevels = ({
                     </TouchableOpacity>
                   ))}
 
-                {!showPlayer && (
+                {!showPlayer && !hidePlayer && (
                   <TouchableOpacity
                     style={[styles.fabItem, {backgroundColor: cBtnBg}]}
                     onPress={() => {
@@ -1469,23 +1461,6 @@ const TableViewLevels = ({
         }
         onClose={() => setResizePanel({open: false, column: null})}
       />
-      {/* Індикатор запису рзвучки */}
-      {loading && (
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(255, 255, 255, 0.5)', // Напівпрозорий фон
-            justifyContent: 'center',
-            alignItems: 'center',
-            zIndex: 1000, // Щоб було поверх таблиці
-          }}>
-          <ActivityIndicator size="large" color="#0000ff" />
-        </View>
-      )}
     </View>
   );
 };

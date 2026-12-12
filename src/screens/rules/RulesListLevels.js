@@ -7,8 +7,6 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation, useFocusEffect} from '@react-navigation/native';
 import changeNavigationBarColor from 'react-native-navigation-bar-color'; //змінити колір Navigation Bar
 
-import {Buffer} from 'buffer'; // Для озвучки Azure
-
 import {ThemeContext} from '@/context/ThemeContext';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import TableViewLevels from '@/components/tables/TableViewLevels';
@@ -23,10 +21,7 @@ import {
 } from '@/db/rules/rulesActions';
 
 const RulesListLevels = () => {
-  //   const [loading, setLoading] = useState(false); //Стан завантаження
   const [tData, setTData] = useState([]); // нотатки
-  //   const [tThemes, setTThemes] = useState([]); // note_themes
-  //   const [tSection, setTSection] = useState([]); // note_section
   const navigation = useNavigation();
 
   //   Колір
@@ -169,6 +164,7 @@ const handleTogglePriority = (id, accessor, newValue) => {
           columns={columns}
           title={'Правила англійської'}
           indexScheme={indexScheme}
+          hidePlayer
           //   onSavePn={handleSavePn}
           sortField={'pn'} // pn тепер працює — MAX(pn)+1 при вставці
           onAdd={() => {

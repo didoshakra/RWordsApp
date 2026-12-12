@@ -10,5 +10,8 @@ module.exports = [
   '#1d4ed8',
   '#1e40af',
   '#1e3a8a',
-  '#172554',
+  '#be123c' /* rose-700 */,
+  '#92400e' /* amber-800 */,
+  '#bae6fd' /* без змін */,
+  '#ffe4e6', // 13 — accentBg
 ];

@@ -11,5 +11,8 @@ module.exports = [
   '#a21caf',
   '#86198f',
   '#701a75',
-  '#4A044E',
+  '#166534', //10-Akcent
+  '#92400e', //11-Akcent1
+  '#fbcfe8', //12-Secondery/Легкий фон
+  '#dcfce7', // 13 — accentBg
 ];

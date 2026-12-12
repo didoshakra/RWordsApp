@@ -45,16 +45,13 @@ import {
 import {ThemeContext} from '@/context/ThemeContext';
 import {SettingsContext} from '@/context/SettingsContext';
 
-// import WordsHeadRight from './WordsHeadRight';
 import {useVoskControl} from '@/vosk/VoskControl';
 import VoskCommandsModal from '@/vosk/VoskCommandsModal';
 // import {imageMap} from '@/constants/words/imageMap';
 
 import ListenWordsSettingsModal from '@/components/settings/listen_words/ListenWordsSettingsModal';
 import {openDatabase} from '@/db/dbConfig';
-import TopicsModal from './TopicsModal';
-import KnowFilterModal from '@/components/settings/listen_words/KnowFilterModal';
-import WordsHelpModal from './WordsHelpModal';
+import WordsHelp from './WordsHelp';
 import WordsPlayer from './WordsPlayer';
 import WordsMenu from './WordsMenu';
 
@@ -118,7 +115,7 @@ const Words = () => {
         else if (translationX < -SWIPE_THRESHOLD) handleCommand('next');
       } else {
         // вертикальний свайп
-           if (translationY < -SWIPE_THRESHOLD) handleCommand('next_topic');
+        if (translationY < -SWIPE_THRESHOLD) handleCommand('next_topic');
         else if (translationY > SWIPE_THRESHOLD) handleCommand('prev_topic');
       }
     });
@@ -189,7 +186,7 @@ const Words = () => {
   const cErrorOn = tc.errorOn;
   const cTopicName = tc.headerOn;
 
-    // ✅ Navigation bar color — тільки при зміні теми або кольору
+  // ✅ Navigation bar color — тільки при зміні теми або кольору
   useEffect(() => {
     changeNavigationBarColor(cPageBorderBg, !isDarkMode);
   }, [cPageBorderBg, isDarkMode]);
@@ -1000,17 +997,9 @@ const Words = () => {
               <Text style={[styles.headerTitle, {color: cPageOn}]}>
                 Слухати
               </Text>
-              {/* Налаштування */}
-              <View style={styles.settingsRow}>
-                <View style={styles.settingItem}>
-                  <WordsHelpModal
-                    pcBg={cModalBg}
-                    pcOn={cModalOn}
-                    colorIcon={cPageOn}
-                    colorIconBg={cPageBg}
-                  />
-                </View>
-              </View>
+
+              <WordsHelp pcOn={cModalOn} iconColor={cPageOn} iconBg={cPageBg} />
+      
             </View>
           )}
           {/* Body of the page */}
@@ -1447,5 +1436,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginLeft: 8,
   },
-
 });

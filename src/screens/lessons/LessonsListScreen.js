@@ -3,7 +3,15 @@
 // Колонки: №, статус, Урок, 📖 Тем, 📖 Правил. Тап по числу в «Тем»/«Правил»
 // відкриває вікно тем або правил цього уроку (як на сайті).
 import React, {useContext, useState} from 'react';
-import {View, StyleSheet, StatusBar, ToastAndroid, Alert} from 'react-native';
+import {
+  View,
+  StyleSheet,
+  StatusBar,
+  ToastAndroid,
+  Alert,
+  Share,
+} from 'react-native';
+import Clipboard from '@react-native-clipboard/clipboard';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation, useFocusEffect} from '@react-navigation/native';
 import changeNavigationBarColor from 'react-native-navigation-bar-color';
@@ -21,6 +29,7 @@ import {
   getLessonTopicsData,
   getLessonRules,
 } from '@/db/lessons/lessonsActions';
+import LessonsListHelp from './LessonsListHelp';
 
 const STATUS_ICONS = {planned: '⏳', learning: '🔄', done: '✅'};
 
@@ -104,9 +113,9 @@ const LessonsListScreen = () => {
     }
   };
 
-  // Промпт для діалогу за уроком (тема, слова, правила) -> «Поділитися»
-  const sharePrompt = async lesson => {
-    if (!lesson) return;
+  // Спільне формування тексту промпту за уроком (null, якщо урок порожній або помилка)
+  const getPromptMessage = async lesson => {
+    if (!lesson) return null;
     try {
       const [data, rules] = await Promise.all([
         getLessonTopicsData(lesson.id),
@@ -114,19 +123,38 @@ const LessonsListScreen = () => {
       ]);
       if (data.words.length === 0 && rules.length === 0) {
         Alert.alert('Порожній урок', 'У цьому уроці немає ні слів, ні правил.');
-        return;
+        return null;
       }
-      const message = buildLessonPrompt({
+      return buildLessonPrompt({
         lesson,
         words: data.words,
         rules,
         practiceLang: settings?.toLanguage ?? 'en-GB',
       });
-      await Share.share({message});
     } catch (error) {
       console.log('Помилка формування промпту:', error);
       Alert.alert('Помилка', 'Не вдалося сформувати промпт');
+      return null;
     }
+  };
+
+  // «Поділитися» (системне меню)
+  const sharePrompt = async lesson => {
+    const message = await getPromptMessage(lesson);
+    if (!message) return;
+    try {
+      await Share.share({message});
+    } catch (error) {
+      console.log('Помилка Share:', error);
+    }
+  };
+
+  // «Копіювати» в буфер, щоб вставити в потрібний чат
+  const copyPrompt = async lesson => {
+    const message = await getPromptMessage(lesson);
+    if (!message) return;
+    Clipboard.setString(message);
+    ToastAndroid.show('Промпт скопійовано', ToastAndroid.SHORT);
   };
 
   const columns = [
@@ -183,6 +211,7 @@ const LessonsListScreen = () => {
             sizeIcon={sPageHeadIcon}
             titleText={'Уроки'}
           />
+          <LessonsListHelp pcOn={cPageHeadText} indexScheme={indexScheme} />
         </View>
 
         <SiteContentHint path="/lessons" />
@@ -204,6 +233,12 @@ const LessonsListScreen = () => {
           onRefresh={loadLessons}
           onCellPress={handleCellPress}
           extraActions={[
+            {
+              label: 'Копіювати промпт',
+              icon: 'content-copy',
+              single: true,
+              onPress: copyPrompt,
+            },
             {
               label: 'Промпт для діалогу',
               icon: 'chat',

@@ -14,55 +14,49 @@ const ThemeProvider = ({children}) => {
   };
 
   // ******************
-  const [colTheme, setColTheme] = useState('Teal');
-  //   *** materialui scheme //https://materialui.co/colors*/
-  const allPaths = {
-    Red: require('../styles/themes/mui/red_mui'),
-    Pink: require('../styles/themes/mui/pink_mui'),
-    Purple: require('../styles/themes/mui/purple_mui'),
-    DeepPurple: require('../styles/themes/mui/deep_purple_mui'),
-    Indigo: require('../styles/themes/mui/indigo_mui'),
-    Blue: require('../styles/themes/mui/blue_mui'),
-    LightBlue: require('../styles/themes/mui/light_blue_mui'),
-    Cyan: require('../styles/themes/mui/cyan_mui'),
-    Teal: require('../styles/themes/mui/teal_mui'),
-    Green: require('../styles/themes/mui/green_mui'),
-    LightGreen: require('../styles/themes/mui/light_green_mui'),
-    Lime: require('../styles/themes/mui/lime_mui'),
-    Yellow: require('../styles/themes/mui/yellow_mui'),
-    Amber: require('../styles/themes/mui/amber_mui'),
-    Orange: require('../styles/themes/mui/orange_mui'),
-    DeepOrange: require('../styles/themes/mui/deep_orange_mui'),
-    Brown: require('../styles/themes/mui/brown_mui'),
-    Grey: require('../styles/themes/mui/grey_mui'),
-    BlueGrey: require('../styles/themes/mui/blue_grey_mui'),
-  };
+  const [colTheme, setColTheme] = useState('teal');
 
-  //*** Tailwind scheme */
+  //   //   *** materialui scheme //https://materialui.co/colors*/
   //   const allPaths = {
-  //     slate: require('../styles/themes/tailwind/slate'),
-  //     gray: require('../styles/themes/tailwind/gray'),
-  //     zinc: require('../styles/themes/tailwind/zinc'),
-  //     neutral: require('../styles/themes/tailwind/neutral'),
-  //     stone: require('../styles/themes/tailwind/stone'),
-  //     rose: require('../styles/themes/tailwind/rose'),
-  //     pink: require('../styles/themes/tailwind/pink'),
-  //     fuchsia: require('../styles/themes/tailwind/fuchsia'),
-  //     purple: require('../styles/themes/tailwind/purple'),
-  //     violet: require('../styles/themes/tailwind/violet'),
-  //     indigo: require('../styles/themes/tailwind/indigo'),
-  //     blue: require('../styles/themes/tailwind/blue'),
-  //     sky: require('../styles/themes/tailwind/sky'),
-  //     cyan: require('../styles/themes/tailwind/cyan'),
-  //     teal: require('../styles/themes/tailwind/teal'),
-  //     emerald: require('../styles/themes/tailwind/emerald'),
-  //     green: require('../styles/themes/tailwind/green'),
-  //     lime: require('../styles/themes/tailwind/lime'),
-  //     yellow: require('../styles/themes/tailwind/yellow'),
-  //     amber: require('../styles/themes/tailwind/amber'),
-  //     orange: require('../styles/themes/tailwind/orange'),
-  //     red: require('../styles/themes/tailwind/red'),
+  //     Red: require('../styles/themes/mui/red_mui'),
+  //     Pink: require('../styles/themes/mui/pink_mui'),
+  //     Purple: require('../styles/themes/mui/purple_mui'),
+  //     DeepPurple: require('../styles/themes/mui/deep_purple_mui'),
+  //     Indigo: require('../styles/themes/mui/indigo_mui'),
+  //     Blue: require('../styles/themes/mui/blue_mui'),
+  //     LightBlue: require('../styles/themes/mui/light_blue_mui'),
+  //     Cyan: require('../styles/themes/mui/cyan_mui'),
+  //     Teal: require('../styles/themes/mui/teal_mui'),
+  //     Green: require('../styles/themes/mui/green_mui'),
+  //     LightGreen: require('../styles/themes/mui/light_green_mui'),
+  //     Lime: require('../styles/themes/mui/lime_mui'),
+  //     Yellow: require('../styles/themes/mui/yellow_mui'),
+  //     Amber: require('../styles/themes/mui/amber_mui'),
+  //     Orange: require('../styles/themes/mui/orange_mui'),
+  //     DeepOrange: require('../styles/themes/mui/deep_orange_mui'),
+  //     Brown: require('../styles/themes/mui/brown_mui'),
+  //     Grey: require('../styles/themes/mui/grey_mui'),
+  //     BlueGrey: require('../styles/themes/mui/blue_grey_mui'),
   //   };
+
+  // Tailwind-палітри (ключі малими літерами = name у ColorSettingDropList)
+  const allPaths = {
+    slateteal: require('../styles/themes/tailwind/slateteal'),
+    navy: require('../styles/themes/tailwind/navy'),
+    graphite: require('../styles/themes/tailwind/graphite'),
+    olive: require('../styles/themes/tailwind/olive'),
+    zinc: require('../styles/themes/tailwind_old/zinc'),
+    fuchsia: require('../styles/themes/tailwind/fuchsia'),
+    violet: require('../styles/themes/tailwind_old/violet'),
+    indigo: require('../styles/themes/tailwind/indigo'),
+    blue: require('../styles/themes/tailwind/blue'),
+    cyan: require('../styles/themes/tailwind/cyan'),
+    teal: require('../styles/themes/tailwind_old/teal'),
+    emerald: require('../styles/themes/tailwind/emerald'),
+    amber: require('../styles/themes/tailwind/amber'),
+    rose: require('../styles/themes/tailwind/rose'),
+    red: require('../styles/themes/tailwind/red'),
+  };
 
   // ******************
 
@@ -70,8 +64,9 @@ const ThemeProvider = ({children}) => {
   // Завантаження теми з AsyncStorage при запуску
   useEffect(() => {
     AsyncStorage.getItem('colTheme').then(value => {
-      if (value) {
-        setColTheme(value);
+      const key = value ? value.toLowerCase() : null;
+      if (key && allPaths[key]) {
+        setColTheme(key); // старі 'Teal', 'Red', 'Amber' стають 'teal', 'red', 'amber'
       }
     });
   }, []);
@@ -83,25 +78,28 @@ const ThemeProvider = ({children}) => {
 
   // Схема по замовчуванню /* Cyan_mui*/:
   const themeDefault = [
-    '#E0F7FA', //0
-    '#B2EBF2',
-    '#80DEEA',
-    '#4DD0E1',
-    '#26C6DA',
-    '#00BCD4',
-    '#00ACC1',
-    '#0097A7',
-    '#00838F', //8
-    '#006064', //9
-    '#FF7A00', //10-Akcent
-    '#13FD3C', //11-Akcent1
-    '#0037DB', //12-Secondery/Легкий фон
+    /* Teal 80-900*/
+    '#f0fdfa',
+    '#ccfbf1',
+    '#99f6e4',
+    '#5eead4',
+    '#2dd4bf',
+    '#0d9488',
+    '#0f766e',
+    '#0f766e',
+    '#115e59',
+    '#134e4a',
+    '#042F2E',
+    '#b91c1c', //10-Akcent
+    '#92400e', //11-Akcent1
+    '#a5f3fc', //12-Secondery/Легкий фон
   ];
 
   //Кешування завантаженої(пточної) theme
   //   const theme = useMemo(() => allPaths[colTheme], [colTheme]);
   const theme = useMemo(() => {
-    const loadedTheme = allPaths[colTheme];
+    // const loadedTheme = allPaths[colTheme];
+    const loadedTheme = allPaths[String(colTheme).toLowerCase()];
     return loadedTheme || themeDefault;
   }, [colTheme]);
 
@@ -127,10 +125,10 @@ const ThemeProvider = ({children}) => {
     const map = {
       // Основний фон
       topBarBg: !isDarkMode ? [0, 1, 2] : [13, 14, 15],
-      topBarOn: !isDarkMode ? [8, 9, 12] : [1, 2, 4],
+      topBarOn: !isDarkMode ? [8, 9, 10] : [1, 2, 4],
 
       bottomBarBg: !isDarkMode ? [0, 1, 2] : [13, 14, 15],
-      bottomBarOn: !isDarkMode ? [8, 9, 12] : [1, 2, 4],
+      bottomBarOn: !isDarkMode ? [8, 9, 10] : [1, 2, 4],
 
       // Іконки(topBarbottomBar)
       iconTbBg: !isDarkMode ? [0, 1, 2] : [13, 14, 15],
@@ -140,7 +138,7 @@ const ThemeProvider = ({children}) => {
       iconTbBorder: !isDarkMode ? [4, 5, 6] : [9, 10, 11],
 
       tabBarBg: !isDarkMode ? [0, 1, 2] : [13, 14, 15],
-      tabBarOn: !isDarkMode ? [7, 12, 9] : [0, 1, 4],
+      tabBarOn: !isDarkMode ? [7, 10, 9] : [0, 1, 4],
 
       // *** Площини
       pageBg: !isDarkMode ? [0, 1, 2] : [14, 15, 16],
@@ -155,8 +153,7 @@ const ThemeProvider = ({children}) => {
 
       //   Modal
       modalBg: !isDarkMode ? [18, 0, 1] : [15, 16, 17],
-      modalOn: !isDarkMode ? [8, 9, 9] : [1, 2, 11],
-      //   modalOn: !isDarkMode ? [8, 10, 12] : [8, 10, 11],
+      modalOn: !isDarkMode ? [8, 9, 9] : [1, 2, 12],
 
       // Випадаючі меню/
       droopMeneBg: !isDarkMode ? [1, 2, 3] : [13, 14, 14],
@@ -164,11 +161,11 @@ const ThemeProvider = ({children}) => {
 
       // Загорловок сторінки(таблиці)
       titleBg: !isDarkMode ? [2, 3, 4] : [13, 14, 14],
-      titleOn: !isDarkMode ? [10, 10, 10] : [10, 10, 10],
+      titleOn: !isDarkMode ? [10, 10, 10] : [12, 12, 12],
 
       //Назва шапки чогось(таблиці)
       headerBg: !isDarkMode ? [3, 4, 5] : [3, 4, 5],
-      headerOn: !isDarkMode ? [11, 11, 11] : [11, 11, 11],
+      headerOn: !isDarkMode ? [10, 10, 10] : [10, 10, 10],
       headerBgAct: !isDarkMode ? [4, 5, 6] : [4, 5, 6],
       headerOnAct: !isDarkMode ? [8, 9, 0] : [8, 9, 0],
 
@@ -207,6 +204,13 @@ const ThemeProvider = ({children}) => {
       border: !isDarkMode ? [5, 6, 7] : [14, 14, 14], //??
       focusBorer: !isDarkMode ? [6, 7, 8] : [13, 14, 14], //??
       outline: !isDarkMode ? [7, 8, 9] : [13, 14, 15], //??
+
+      // Акцентна картка
+      accentBg: [13, 13, 13],
+      accentOn: [10, 10, 10],
+      // М'яка акцентна картка (розкрита картка, активний елемент)
+      accentSoftBg: !isDarkMode ? [12, 12, 12] : [12, 12, 12],
+      accentSoftOn: !isDarkMode ? [11, 11, 11] : [11, 11, 10],
     };
 
     if (nameColor) {
@@ -370,7 +374,6 @@ const ThemeProvider = ({children}) => {
 
     successBG: !isDarkMode ? '#EAF7EB' : '#1C2B1C',
     successOn: !isDarkMode ? '#388E3C' : '#69F0AE',
-    // ctIInfo: !isDarkMode ? '#138611':'#13ff11'  ,
 
     warningBg: !isDarkMode ? '#FFF9E5' : '#2F2A1A',
     warningOn: !isDarkMode ? '#FBC02D' : '#FFD740',
@@ -447,12 +450,7 @@ const ThemeProvider = ({children}) => {
     ctIconAct1: cTh11,
     ctIcOnBgAct1: cTh10,
 
-    //
-    // ctLink: '#1E90FF',
-    // ctInfMsg: '#8c92f8',
-    // ctErrMsg: '#f21e08',
-    // ctEclipBg: 'rgba(36, 12, 12, 0.3)', //Затемнення екрану
-    ctIInfo: !isDarkMode ? '#13ff11' : '#138611',
+
   };
 
   const sizes = {

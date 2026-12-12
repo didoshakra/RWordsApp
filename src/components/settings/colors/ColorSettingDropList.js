@@ -17,54 +17,47 @@ import {useContext} from 'react';
 import { ThemeContext } from '@/context/ThemeContext';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 
-// const DATA = [
-//   //https://tailwindcolor.com/
-//   {id: 1, name: 'slate', colBg: '#f1f5f9', colTxt: '#64748b'},
-//   {id: 2, name: 'gray', colBg: '#e5e7eb', colTxt: '#6b7280'},
-//   {id: 3, name: 'zinc', colBg: '#e4e4e7', colTxt: '#52525b'},
-//   {id: 4, name: 'neutral', colBg: '#e5e5e5', colTxt: '#737373'},
-//   {id: 5, name: 'stone', colBg: '#e7e5e4', colTxt: '#57534e'},
-//   {id: 6, name: 'rose', colBg: '#fecdd3', colTxt: '#e11d48'},
-//   {id: 7, name: 'pink', colBg: '#fbcfe8', colTxt: '#db2777'},
-//   {id: 8, name: 'fuchsia', colBg: '#f5d0fe', colTxt: '#C026D3'},
-//   {id: 9, name: 'purple', colBg: '#e9d5ff', colTxt: '#9333ea'},
-//   {id: 10, name: 'violet', colBg: '#ddd6fe', colTxt: '#7c3aed'},
-//   {id: 11, name: 'indigo', colBg: '#c7d2fe', colTxt: '#4F46E5'},
-//   {id: 12, name: 'blue', colBg: '#bfdbfe', colTxt: '#2563EB'},
-//   {id: 13, name: 'sky', colBg: '#bae6fd', colTxt: '#0284c7'},
-//   {id: 14, name: 'cyan', colBg: '#a5f3fc', colTxt: '#0891b2'},
-//   {id: 15, name: 'teal', colBg: '#99f6e4', colTxt: '#0D9488'},
-//   {id: 16, name: 'emerald', colBg: '#a7f3d0', colTxt: '#059669'},
-//   {id: 17, name: 'green', colBg: '#bbf7d0', colTxt: '#16a34a'},
-//   {id: 18, name: 'lime', colBg: '#d9f99d', colTxt: '#65a30d'},
-//   {id: 19, name: 'yellow', colBg: '#fef08a', colTxt: '#ca8a04'},
-//   {id: 20, name: 'amber', colBg: '#fde68a', colTxt: '#d97706'},
-//   {id: 21, name: 'orange', colBg: '#fed7aa', colTxt: '#ea580c'},
-//   {id: 22, name: 'red', colBg: '#fecaca', colTxt: '#dc2626'},
-// ];
-//
 const DATA = [
-  //materialui scheme //https://materialui.co/colors*/
-  {id: 1, name: 'Red', colBg: '#EF5350', colTxt: '#FFEBEE'},
-  {id: 2, name: 'Pink', colBg: '#EC407A', colTxt: '#FCE4EC'},
-  {id: 3, name: 'Purple', colBg: '#AB47BC', colTxt: '#F3E5F5'},
-  {id: 4, name: 'DeepPurple', colBg: '#7E57C2', colTxt: '#EDE7F6'},
-  {id: 5, name: 'Indigo', colBg: '#5C6BC0', colTxt: '#E8EAF6'},
-  {id: 6, name: 'Blue', colBg: '#42A5F5', colTxt: '#E3F2FD'},
-  {id: 7, name: 'LightBlue', colBg: '#29B6F6', colTxt: '#E1F5FE'},
-  {id: 8, name: 'Cyan', colBg: '#26C6DA', colTxt: '#E0F7FA'},
-  {id: 9, name: 'Teal', colBg: '#26A69A', colTxt: '#E0F2F1'},
-  {id: 10, name: 'Green', colBg: '#66BB6A', colTxt: '#E8F5E9'},
-  {id: 11, name: 'LightGreen', colBg: '#9CCC65', colTxt: '#F1F8E9'},
-  {id: 12, name: 'Lime', colBg: '#D4E157', colTxt: '#827717'},
-  {id: 13, name: 'Yellow', colBg: '#FFEE58', colTxt: '#F57F17'},
-  {id: 14, name: 'Amber', colBg: '#FFA726', colTxt: '#FFF8E1'},
-  {id: 15, name: 'Orange', colBg: '#FF9800', colTxt: '#FFF3E0'},
-  {id: 16, name: 'DeepOrange', colBg: '#FF7043', colTxt: '#FBE9E7'},
-  {id: 17, name: 'Brown', colBg: '#8D6E63', colTxt: '#EFEBE9'},
-  {id: 18, name: 'Grey', colBg: '#BDBDBD', colTxt: '#212121'},
-  {id: 19, name: 'BlueGrey', colBg: '#78909C', colTxt: '#ECEFF1'},
+  //https://tailwindcolor.com/
+  {id: 1, name: 'slateteal', colBg: '#CBD5E1', colTxt: '#64748B'},
+  {id: 2, name: 'navy', colBg: '#6686a7', colTxt: '#345574'},
+  {id: 3, name: 'graphite', colBg: '#8993a0', colTxt: '#515c69'},
+  {id: 4, name: 'olive', colBg: '#a9ae68', colTxt: '#5d6631'},
+  {id: 5, name: 'zinc', colBg: '#e4e4e7', colTxt: '#52525b'},
+  {id: 6, name: 'fuchsia', colBg: '#f5d0fe', colTxt: '#C026D3'},
+  {id: 7, name: 'violet', colBg: '#ddd6fe', colTxt: '#7c3aed'},
+  {id: 8, name: 'indigo', colBg: '#c7d2fe', colTxt: '#4F46E5'},
+  {id: 9, name: 'blue', colBg: '#bfdbfe', colTxt: '#2563EB'},
+  {id: 10, name: 'cyan', colBg: '#a5f3fc', colTxt: '#0e7490'},
+  {id: 11, name: 'teal', colBg: '#99f6e4', colTxt: '#0f766e'},
+  {id: 12, name: 'emerald', colBg: '#a7f3d0', colTxt: '#047857'},
+  {id: 13, name: 'amber', colBg: '#fde68a', colTxt: '#b45309'},
+  {id: 14, name: 'rose', colBg: '#fecdd3', colTxt: '#e11d48'},
+  {id: 15, name: 'red', colBg: '#fecaca', colTxt: '#dc2626'},
 ];
+
+// const DATA = [
+//   //materialui scheme //https://materialui.co/colors*/
+//   {id: 1, name: 'Red', colBg: '#EF5350', colTxt: '#FFEBEE'},
+//   {id: 2, name: 'Pink', colBg: '#EC407A', colTxt: '#FCE4EC'},
+//   {id: 3, name: 'Purple', colBg: '#AB47BC', colTxt: '#F3E5F5'},
+//   {id: 4, name: 'DeepPurple', colBg: '#7E57C2', colTxt: '#EDE7F6'},
+//   {id: 5, name: 'Indigo', colBg: '#5C6BC0', colTxt: '#E8EAF6'},
+//   {id: 6, name: 'Blue', colBg: '#42A5F5', colTxt: '#E3F2FD'},
+//   {id: 7, name: 'LightBlue', colBg: '#29B6F6', colTxt: '#E1F5FE'},
+//   {id: 8, name: 'Cyan', colBg: '#26C6DA', colTxt: '#E0F7FA'},
+//   {id: 9, name: 'Teal', colBg: '#26A69A', colTxt: '#E0F2F1'},
+//   {id: 10, name: 'Green', colBg: '#66BB6A', colTxt: '#E8F5E9'},
+//   {id: 11, name: 'LightGreen', colBg: '#9CCC65', colTxt: '#F1F8E9'},
+//   {id: 12, name: 'Lime', colBg: '#D4E157', colTxt: '#827717'},
+//   {id: 13, name: 'Yellow', colBg: '#FFEE58', colTxt: '#F57F17'},
+//   {id: 14, name: 'Amber', colBg: '#FFA726', colTxt: '#FFF8E1'},
+//   {id: 15, name: 'Orange', colBg: '#FF9800', colTxt: '#FFF3E0'},
+//   {id: 16, name: 'DeepOrange', colBg: '#FF7043', colTxt: '#FBE9E7'},
+//   {id: 17, name: 'Brown', colBg: '#8D6E63', colTxt: '#EFEBE9'},
+//   {id: 18, name: 'Grey', colBg: '#BDBDBD', colTxt: '#212121'},
+//   {id: 19, name: 'BlueGrey', colBg: '#78909C', colTxt: '#ECEFF1'},
+// ];
 
 export default function ColorSettingDropList() {
   const [showContent, setShowContent] = useState(false);
@@ -197,7 +190,7 @@ export default function ColorSettingDropList() {
                   </Text>
                 </TouchableOpacity>
               )}
-              idExtractor={item => item.id}
+              keyExtractor={item => String(item.id)}
             />
           </View>
         </Animated.View>

@@ -36,6 +36,7 @@ import {
   addTopicToLesson,
   removeTopicFromLesson,
 } from '@/db/lessons/lessonsActions';
+import LessonTopicsHelp from './LessonTopicsHelp';
 
 const LessonTopicsScreen = () => {
   const navigation = useNavigation();
@@ -192,6 +193,7 @@ const LessonTopicsScreen = () => {
             sizeIcon={sPageHeadIcon}
             titleText={'Теми уроку'}
           />
+          <LessonTopicsHelp pcOn={cPageHeadText} indexScheme={indexScheme} />
         </View>
 
         <TableViewLevels

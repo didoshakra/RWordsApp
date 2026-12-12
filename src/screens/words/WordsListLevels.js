@@ -1,6 +1,5 @@
 //WordsListLevels.js//<FlatList з TableView
 //3-и рівні(3-масиви)
-//Запис озвучки нет- працює але >3 записів вже помилка+ індикатор
 
 import React, {useContext, useState, useEffect, useRef} from 'react';
 import {parseImportText} from '@/components/web/importParser';
@@ -23,26 +22,21 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import {useNavigation, useFocusEffect} from '@react-navigation/native';
 import changeNavigationBarColor from 'react-native-navigation-bar-color'; //змінити колір Navigation Bar
 import RNFS from 'react-native-fs'; //Для імпорту з SVG
-import Tts from 'react-native-tts-export';
-
 import {pick} from '@react-native-documents/picker'; //Для імпорту з SVG
-import {Buffer} from 'buffer'; // Для озвучки Azure
-
 import {ThemeContext} from '@/context/ThemeContext';
 import {SettingsContext} from '@/context/SettingsContext';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import TableViewLevels from '@/components/tables/TableViewLevels';
 import SiteContentHint from '@/components/web/SiteContentHint';
-import WordsListLevelsHelpModal from './WordsListLevelsHelpModal';
 import LanguageSettingsModal from '@/components/settings/languages/LanguageSettingsModal';
 import AppWebView from '@/components/web/AppWebView'; //Для  імпорту даних на сайт
 
 import {openDatabase} from '@/db/dbConfig';
 import {handleSQLError} from '@/db/dbUtils';
+import WordsListLevelsHelp from './WordsListLevelsHelp';
 
 const WordsListLevels = () => {
   //   const [words, setWords] = useState([]);
-  const [loading, setLoading] = useState(false); //Стан завантаження
   const [tData, setTData] = useState([]);
   const [tTopics, setTTopics] = useState([]);
   const [tSections, setTSections] = useState([]);
@@ -197,174 +191,6 @@ const WordsListLevels = () => {
     });
   };
 
-  const saveSelectedToAudio = async ids => {
-    if (ids.length === 0) {
-      ToastAndroid.show('Нічого не вибрано!', ToastAndroid.SHORT);
-      return;
-    }
-
-    // --- КОНСТАНТИ (Щоб нічого не ламалось) ---
-    const vVoice = 'uk-UA-OstapNeural';
-    const vRate = '0%';
-    const vPitch = '0%';
-    const vBreak = '1000ms'; // Пауза між абзацами
-
-    // Внутрішня функція запиту до Azure
-    const processAzureCall = async (text, path) => {
-      const url = `https://westeurope.tts.speech.microsoft.com/cognitiveservices/v1`;
-
-      // Екрануємо символи & < >, щоб XML не "падав"
-      const cleanText = text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-
-      // Шукаємо дві похилі риски з пробілом і міняємо на паузу
-      const formattedText = cleanText.replace(
-        /\/\/ /g,
-        `<break time='${vBreak}'/>`,
-      );
-
-      const ssml = `
-      <speak version='1.0' xml:lang='uk-UA'>
-        <voice xml:lang='uk-UA' name='${vVoice}'>
-          <prosody rate='${vRate}' pitch='${vPitch}'>
-            ${formattedText}
-          </prosody>
-        </voice>
-      </speak>`;
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Ocp-Apim-Subscription-Key': AZURE_KEY,
-          'Content-Type': 'application/ssml+xml',
-          'X-Microsoft-OutputFormat': 'audio-16khz-128kbitrate-mono-mp3',
-        },
-        body: ssml,
-      });
-
-      if (!response.ok) throw new Error(`Azure Error: ${response.status}`);
-      const arrayBuffer = await response.arrayBuffer();
-      await RNFS.writeFile(
-        path,
-        Buffer.from(arrayBuffer).toString('base64'),
-        'base64',
-      );
-    };
-
-    const executeSaving = async (isNet, mode) => {
-      if (typeof setLoading === 'function') setLoading(true);
-
-      try {
-        const selectedChapters = tData.filter(item => ids.includes(item.id));
-        const destDir = RNFS.ExternalDirectoryPath;
-        const d = new Date();
-        const dateStr =
-          d.getFullYear() +
-          String(d.getMonth() + 1).padStart(2, '0') +
-          String(d.getDate()).padStart(2, '0') +
-          '_' +
-          String(d.getHours()).padStart(2, '0') +
-          String(d.getMinutes()).padStart(2, '0');
-
-        const currentLimit = isNet ? 1100 : 600;
-
-        if (mode === 'single') {
-          // РЕЖИМ: ОДНИМ ФАЙЛОМ
-          const fullText = selectedChapters.map(c => c.word.trim()).join('\n');
-          const chunks = splitTextIntoChunks(fullText, currentLimit);
-
-          const firstPn = selectedChapters[0].pn;
-          const lastPn = selectedChapters[selectedChapters.length - 1].pn;
-          const methodPrefix = isNet ? 'N' : 'L';
-          const s = selectedChapters[0].section_pn;
-          const t = selectedChapters[0].topic_pn;
-
-          for (let i = 0; i < chunks.length; i++) {
-            const suffix = chunks.length > 1 ? `_p${i + 1}` : '_p1';
-            const fileName = `${methodPrefix}s${s}t${t}w${firstPn}_w${lastPn}_${dateStr}${suffix}`;
-            const destPath = `${destDir}/${fileName}.${isNet ? 'mp3' : 'wav'}`;
-
-            if (isNet) {
-              await processAzureCall(chunks[i], destPath);
-            } else {
-              const cached = await Tts.export(chunks[i], {
-                filename: fileName,
-                overwrite: true,
-              });
-              await RNFS.copyFile(cached, destPath);
-            }
-          }
-          Alert.alert('Завершено', `Записано частин: ${chunks.length}`);
-        } else {
-          // РЕЖИМ: ОКРЕМІ ФАЙЛИ (ПО ГЛАВАХ)
-          let totalCreatedFiles = 0;
-          for (const item of selectedChapters) {
-            const chunks = splitTextIntoChunks(item.word, currentLimit);
-            for (let j = 0; j < chunks.length; j++) {
-              const suffix = chunks.length > 1 ? `p${j + 1}` : '';
-              const baseName = `s${item.section_pn}t${item.topic_pn}w${item.pn}${suffix}`;
-              const destPath = `${destDir}/${baseName}.${
-                isNet ? 'mp3' : 'wav'
-              }`;
-
-              if (isNet) {
-                await processAzureCall(chunks[j], destPath);
-              } else {
-                const cached = await Tts.export(chunks[j], {
-                  filename: baseName,
-                  overwrite: true,
-                });
-                await RNFS.copyFile(cached, destPath);
-              }
-              totalCreatedFiles++;
-            }
-          }
-          Alert.alert(
-            'Готово',
-            `Збережено окремих файлів: ${totalCreatedFiles}`,
-          );
-        }
-      } catch (error) {
-        Alert.alert('Помилка', error.message);
-      } finally {
-        if (typeof setLoading === 'function') setLoading(false);
-      }
-    };
-
-    // --- МЕНЮ (ПОВЕРНУТО ЯК БУЛО) ---
-    Alert.alert('Джерело', 'Оберіть метод озвучки:', [
-      {
-        text: 'Azure (Мережа)',
-        onPress: () => {
-          Alert.alert('Формат', 'Як зберегти результат?', [
-            {text: 'Окремі файли', onPress: () => executeSaving(true, 'split')},
-            {
-              text: 'Одним файлом',
-              onPress: () => executeSaving(true, 'single'),
-            },
-          ]);
-        },
-      },
-      {
-        text: 'RHVoice (Локально)',
-        onPress: () => {
-          Alert.alert('Формат', 'Як зберегти результат?', [
-            {
-              text: 'Окремі файли',
-              onPress: () => executeSaving(false, 'split'),
-            },
-            {
-              text: 'Одним файлом',
-              onPress: () => executeSaving(false, 'single'),
-            },
-          ]);
-        },
-      },
-    ]);
-  };
-  /////////////////////////////////////////////////////////////////////////
   // Функція для виклику діалогового вікна перед вилученням
   const confirmDeleteRecord = ids => {
     // console.log('WordsListLevels/confirmDeleteRecord:', ids);
@@ -532,13 +358,6 @@ const WordsListLevels = () => {
   };
 
   // ============================================================
-  // WordsListLevels.js: ЗАМІНИ весь блок importCSV (від коментаря
-  // "//importCSV" до рядка "//   Кінець імпорту") цим кодом.
-  // Додай імпорт угорі файлу:
-  //   import {parseImportText} from '@/components/web/importParser';
-  // selectFile лишається як є.
-  // ============================================================
-
   // importCSV: формат і правила ті самі, що на сайті (див. importParser.js).
   // Заголовок "#слово;переклад;..." задає колонки; без нього: слово;група;тип;переклад;посилання
   // Дублікат у темі: збіг за всіма заповненими полями (слово і/або переклад).
@@ -814,7 +633,6 @@ const WordsListLevels = () => {
               const item = results.rows.item(i);
               allWords.push(item);
               // перевіряємо поле яке є джерелом для перекладу
-              const sourceText = reversTranslate ? item.translation : item.word;
               const targetText = reversTranslate ? item.word : item.translation;
               if (!targetText?.trim()) untranslatedWords.push(item);
             }
@@ -1157,7 +975,7 @@ const WordsListLevels = () => {
           />
           <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
             <LanguageSettingsModal pcBg={cModalBg} pcOn={cModalOn} />
-            <WordsListLevelsHelpModal pcBg={cModalBg} pcOn={cModalOn} />
+            <WordsListLevelsHelp pcOn={cModalOn} />
           </View>
         </View>
         {/* Body of the page */}
@@ -1174,7 +992,6 @@ const WordsListLevels = () => {
         {/*  */}
         <SiteContentHint path="/words" />
         <TableViewLevels
-          loading={loading} // Передаємо стан
           data={tData} // слова
           onRefresh={loadWords} //Оновлення data
           dataLevel1={tTopics} // теми
@@ -1201,9 +1018,6 @@ const WordsListLevels = () => {
             navigation.navigate('ImportText', {sections: tSections})
           }
           translate={translate} //Чи перекладено для зміни кнопки
-          sectionId={'topic_id'} //🔒 Прив’язка переміщення до певного значення поля
-          sectionName={'topic_name'} //Назва секції
-          beforeSectionName={'Тема'} // Назва перед: назвою секції
           sortField={'pn'} //поле для порядку
           //
           onAddTopic={() => navigation.navigate('TopicsAdd')}

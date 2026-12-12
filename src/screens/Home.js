@@ -1,64 +1,75 @@
 /* eslint-disable react-native/no-inline-styles */
-//Home.js
+// Home.js
 
 import {
   StyleSheet,
   View,
   StatusBar,
   Image,
-  useWindowDimensions,
+  Text,
+  TouchableOpacity,
   Linking,
   Alert,
 } from 'react-native';
 import React, {useContext, useEffect} from 'react';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import changeNavigationBarColor from 'react-native-navigation-bar-color'; //змінити колір Navigation Bar
+import {useNavigation} from '@react-navigation/native';
+import changeNavigationBarColor from 'react-native-navigation-bar-color';
+import DeviceInfo from 'react-native-device-info';
 
 import {ThemeContext} from '@/context/ThemeContext';
 import RBotBar from '@/components/main/RBotBar';
 import RTopBar from '@/components/main/RTopBar';
+
 import logo from '@/assets/images/Sun_KozakGrow_1080.png';
 import logoRa from '@/assets/images/SunMan_RW.png';
-import DeviceInfo from 'react-native-device-info'; //
+import homeBg from '@/assets/images/HomeBg.png';
 
 const Home = () => {
-  const appVersion = DeviceInfo.getVersion(); // дасть "1.1.2"
-  const {height, width} = useWindowDimensions();
-  const isLandscape = width > height;
-  //   Колір
+  const navigation = useNavigation();
+  const appVersion = DeviceInfo.getVersion();
+
+  // ==========================================
+  // КОЛЬОРИ ПОТОЧНОЇ ТЕМИ
+  // ==========================================
   const {isDarkMode, getColorScheme} = useContext(ThemeContext);
   const scheme = getColorScheme(1);
 
+  // Системна панель
   const cStatusBarBg = scheme.pageBg;
-  const cStatusBarOn = scheme.pageOn;
+
+  // Верхня панель
   const cTopBarBg = scheme.pageBg;
   const cTopBarOn = scheme.pageOn;
 
+  // Основна сторінка
   const cPageBg = scheme.pageBg;
+  const cPageOn = scheme.pageOn;
 
+  // Модальні вікна
   const cModalBg = scheme.modalBg;
   const cModalOn = scheme.modalOn;
 
+  // Нижня панель
   const cBotBarBg = scheme.pageBg;
   const cBotBarOn = scheme.pageOn;
   const cBotBarIconBgAct = scheme.iconTbBgAct;
   const cBotBarIconOnAct = scheme.iconTbOnAct;
 
-  const heightRa = isLandscape ? '40%' : '20%';
-  const widthRa = isLandscape ? '20%' : '40%';
-  const heightLogo = isLandscape ? '98%' : '60%';
-  const widthLogo = isLandscape ? '40%' : '98%';
-  const bottomLogo = isLandscape ? 120 : -20;
+  // Кнопка навчання
+  const cLearnButtonBg = scheme.iconTbBgAct;
+  const cLearnButtonOn = scheme.iconTbOnAct;
 
-  //   console.log('Home/isDarkMode=', isDarkMode);
-  //   changeNavigationBarColor(cPageBg, isDarkMode); //колір Navigation Bar , true - світлі іконки
-
-  // ✅ Navigation bar color — тільки при зміні теми або кольору
+  // ==========================================
+  // ЗМІНА КОЛЬОРУ СИСТЕМНОЇ ПАНЕЛІ НАВІГАЦІЇ
+  // ==========================================
   useEffect(() => {
     changeNavigationBarColor(cPageBg, isDarkMode);
   }, [cPageBg, isDarkMode]);
 
-  //   Для перевікки  останньої версії додатку на GitHub
+  // ==========================================
+  // ПЕРЕВІРКА ОСТАННЬОЇ ВЕРСІЇ ПРОГРАМИ
+  // ==========================================
   useEffect(() => {
     fetch('https://api.github.com/repos/didoshakra/rwords/releases/latest')
       .then(res => res.json())
@@ -70,45 +81,90 @@ const Home = () => {
             [{text: 'Оновити', onPress: updateApp}, {text: 'Пізніше'}],
           );
         }
-      });
+      })
+      .catch(() => {});
   }, []);
+
+  // ==========================================
+  // ПЕРЕХІД ДО НАВЧАННЯ
+  // ==========================================
+  const openLearning = () => {
+    navigation.navigate('Words');
+  };
+
+  // ==========================================
+  // ЗАВАНТАЖЕННЯ ОНОВЛЕННЯ
+  // ==========================================
   const updateApp = () => {
     const url =
       'https://github.com/didoshakra/rwords/releases/latest/download/rwords.apk';
+
     Linking.openURL(url).catch(() => {
       Alert.alert('Помилка', 'Не вдалося відкрити посилання на оновлення.');
     });
   };
 
   return (
-    // SafeAreaView з react-native-safe-area-context//безпечні зони на iOS і Android
     <SafeAreaView style={{flex: 1}}>
-      {/* <StatusBar barStyle="dark-content" backgroundColor={cStatusBarBg} /> */}
+      {/* Системний статус-бар */}
       <StatusBar
         barStyle={isDarkMode ? 'light-content' : 'dark-content'}
         backgroundColor={cStatusBarBg}
-        color={cStatusBarOn}
       />
+
+      {/* Верхня панель */}
       <RTopBar pcBg={cTopBarBg} pcOn={cTopBarOn} />
-      {/*  */}
-      <View style={{flex: 1, backgroundColor: cPageBg}}>
-        <Image
-          source={logoRa}
-          style={[styles.logoRa, {height: heightRa, width: widthRa}]}
-        />
-        <Image
-          source={logo}
+
+      {/* Основна область головного екрана */}
+      <View style={[styles.container, {backgroundColor: cPageBg}]}>
+        {/* Фонове зображення */}
+        <Image source={homeBg} style={styles.background} />
+
+        {/* Напівпрозорий шар для адаптації до теми */}
+        <View
+          pointerEvents="none"
           style={[
-            styles.logo,
+            StyleSheet.absoluteFillObject,
             {
-              height: heightLogo,
-              width: widthLogo,
-              bottom: bottomLogo,
               backgroundColor: cPageBg,
-            }
+              opacity: 0.55,
+            },
           ]}
         />
+
+        {/* Логотип RA */}
+        <Image source={logoRa} style={styles.logoRa} resizeMode="contain" />
+
+        {/* Заголовок і підзаголовок */}
+        <View style={styles.heading}>
+          <Text style={[styles.title, {color: cPageOn}]}>
+            Вчіть слова,
+            {'\n'}
+            щоб подорожувати!
+          </Text>
+
+          <Text style={[styles.subtitle, {color: cPageOn}]}>
+            Створюйте словники, слухайте та вивчайте мови із RWords!
+          </Text>
+        </View>
+
+        {/* Центральна ілюстрація */}
+        <View style={styles.mascotArea}>
+          <Image source={logo} style={styles.logo} resizeMode="contain" />
+        </View>
+
+        {/* Кнопка переходу до навчання */}
+        <TouchableOpacity
+          style={[styles.learnButton, {backgroundColor: cLearnButtonBg}]}
+          activeOpacity={0.8}
+          onPress={openLearning}>
+          <Text style={[styles.learnButtonText, {color: cLearnButtonOn}]}>
+            Вчити слова
+          </Text>
+        </TouchableOpacity>
       </View>
+
+      {/* Нижня панель навігації */}
       <RBotBar
         pcBg={cBotBarBg}
         pcOn={cBotBarOn}
@@ -120,20 +176,85 @@ const Home = () => {
     </SafeAreaView>
   );
 };
+
 export default Home;
 
+// ==========================================
+// СТИЛІ ГОЛОВНОГО ЕКРАНА
+// ==========================================
 const styles = StyleSheet.create({
-  logoRa: {
-    alignItems: 'flex-start',
-    left: 10,
-    gap: '2%',
-    resizeMode: 'contain', //пропорції(по мін. розміру)
-    // resizeMode: 'stretch', //рознягнути
+  container: {
+    flex: 1,
+    alignItems: 'center',
+    overflow: 'hidden',
   },
+
+  // Фон на всю область
+  background: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+    resizeMode: 'stretch',
+  },
+
+  // Логотип RA
+  logoRa: {
+    width: '30%',
+    height: 55,
+    alignSelf: 'flex-start',
+    marginLeft: '5%',
+    marginTop: 2,
+  },
+
+  // Заголовок і підзаголовок
+  heading: {
+    width: '100%',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    paddingTop: 2,
+  },
+
+  title: {
+    fontSize: 26,
+    fontWeight: '800',
+    textAlign: 'center',
+    lineHeight: 32,
+  },
+
+  subtitle: {
+    fontSize: 15,
+    textAlign: 'center',
+    marginTop: 6,
+    fontWeight: '500',
+    lineHeight: 20,
+  },
+
+  // Центральна ілюстрація
+  mascotArea: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
   logo: {
-    alignSelf: 'center',
-    resizeMode: 'contain', //пропорції(по мін. розміру)
-    bottom: 40,
-    // resizeMode: 'stretch', //рознягнути
+    width: '90%',
+    height: '85%',
+  },
+
+  // Кнопка під ілюстрацією
+  learnButton: {
+    minWidth: '65%',
+    paddingVertical: 12,
+    paddingHorizontal: 30,
+    borderRadius: 30,
+    alignItems: 'center',
+    marginBottom: 10,
+    elevation: 3,
+  },
+
+  learnButtonText: {
+    fontSize: 19,
+    fontWeight: 'bold',
   },
 });
