@@ -20,7 +20,6 @@ import {
   Platform,
   ScrollView,
   ToastAndroid,
-  useColorScheme,
   BackHandler,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -38,22 +37,7 @@ import {saveDialogueToSQLite} from '../../db/dialogueActions';
 import {SettingsContext} from '@/context/SettingsContext';
 import TranslatorLanguageModal from './TranslatorLanguageModal';
 import TranslatorHelp from './TranslatorHelp';
-
-const useTheme = () => {
-  const isDarkMode = useColorScheme() === 'dark';
-  return {
-    isDarkMode,
-    cPageBorderBg: isDarkMode ? '#0e0e10' : '#eef0f3',
-    cCardContainer: isDarkMode ? '#1c1c1f' : '#ffffff',
-    cCardBorder: isDarkMode ? '#333' : '#ddd',
-    cOutputBg: isDarkMode ? '#26262a' : '#f7f7fa',
-    cOutputBorder: isDarkMode ? '#3a3a40' : '#dcdce2',
-    cPageOn: isDarkMode ? '#f2f2f2' : '#1a1a1a',
-    cLoadText: isDarkMode ? '#cfcfcf' : '#555',
-    cErrorOn: '#e0524f',
-    cStatusBarBg: isDarkMode ? '#0e0e10' : '#eef0f3',
-  };
-};
+import {ThemeContext} from '@/context/ThemeContext';
 
 const API_BASE_URL = 'https://rwords.vercel.app/api';
 
@@ -102,18 +86,34 @@ const langLabel = locale => {
 const TranslatorScreen = () => {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const {
-    isDarkMode,
-    cPageBorderBg,
-    cCardContainer,
-    cCardBorder,
-    cOutputBg,
-    cOutputBorder,
-    cPageOn,
-    cLoadText,
-    cErrorOn,
-    cStatusBarBg,
-  } = useTheme();
+  // TranslatorScreen.js
+  const {colors, isDarkMode, getColorScheme} = useContext(ThemeContext);
+  const scheme = getColorScheme(0);
+
+  const cPageBorderBg = scheme.pageBg;
+  const cStatusBarBg = scheme.pageBg;
+  const cCardContainer = scheme.cardBg;
+  const cCardBorder = scheme.cardBorder;
+  const cOutputBg = scheme.inputBg;
+  const cOutputBorder = scheme.inputBorder;
+  const cPageOn = scheme.pageOn;
+  const cLoadText = scheme.cardOn;
+
+  const cAccentBg = scheme.accentBg;
+  const cAccentOn = scheme.buttonOn;
+  const cButtonBg = scheme.buttonBg;
+  const cButtonOn = scheme.buttonOn;
+  const cActiveBg = scheme.activeBg;
+  const cActiveOn = scheme.activeOn;
+
+  const cIconBg = scheme.iconBg;
+  const cIconOn = scheme.iconOn;
+  const cIconBgAct = scheme.iconBgAct;
+  const cIconOnAct = scheme.iconOnAct;
+
+  const cErrorBg = colors.errorBG;
+  const cErrorOn = colors.errorOn;
+
 
   // ── Мови з контексту ──
   const {settings, setSettings} = useContext(SettingsContext);
@@ -527,7 +527,6 @@ const TranslatorScreen = () => {
           <Text style={[styles.headerTitle, {color: cPageOn}]}>Перекладач</Text>
 
           <TranslatorHelp pcOn={cPageOn} />
-
         </View>
 
         {/* ── Новий рядок: пара мов + швидкий реверс ── */}
@@ -551,7 +550,7 @@ const TranslatorScreen = () => {
             <Ionicons
               name="swap-horizontal"
               size={18}
-              color={reverseMode ? '#ffd11a' : cLoadText}
+              color={reverseMode ? cAccentBg : cLoadText}
             />
           </TouchableOpacity>
         </View>
@@ -573,7 +572,7 @@ const TranslatorScreen = () => {
                 <Ionicons
                   name="swap-horizontal"
                   size={18}
-                  color={reverseMode ? '#ffd11a' : cLoadText}
+                  color={reverseMode ? cAccentBg : cLoadText}
                   style={styles.settingLabelIcon}
                 />
 
@@ -604,7 +603,7 @@ const TranslatorScreen = () => {
               <FontAwesome
                 name="volume-up"
                 size={20}
-                color={autoSpeak ? '#ffd11a' : cLoadText}
+                color={autoSpeak ? cAccentBg : cLoadText}
               />
               <Text style={[styles.settingRowLabel, {color: cPageOn}]}>
                 Авто-озвучення перекладу
@@ -623,7 +622,7 @@ const TranslatorScreen = () => {
               <MaterialIcons
                 name="flash-auto"
                 size={22}
-                color={autoRecognize ? '#ffd11a' : cLoadText}
+                color={autoRecognize ? cAccentBg : cLoadText}
               />
               <Text style={[styles.settingRowLabel, {color: cPageOn}]}>
                 Авто-розпізнавання
@@ -707,7 +706,7 @@ const TranslatorScreen = () => {
               <MaterialIcons
                 name="flash-auto"
                 size={22}
-                color={autoRecognize ? '#ffd11a' : cLoadText}
+                color={autoRecognize ? cAccentBg : cLoadText}
               />
             </TouchableOpacity>
 
@@ -715,7 +714,7 @@ const TranslatorScreen = () => {
               style={[
                 styles.pulseSmall,
                 {
-                  backgroundColor: cErrorOn,
+                  backgroundColor: cIconBgAct,
                   transform: [{scale: pulseAnim}],
                   opacity: isRecording ? 0.35 : 0,
                 },
@@ -726,7 +725,7 @@ const TranslatorScreen = () => {
               onPress={onMicPress}
               style={[
                 styles.micButtonSmall,
-                {backgroundColor: isRecording ? cErrorOn : '#ffd11a'},
+                {backgroundColor: isRecording ? cIconBgAct : cIconBg},
               ]}
               accessibilityLabel={
                 isRecording ? 'Зупинити запис' : 'Записати голос'
@@ -734,7 +733,7 @@ const TranslatorScreen = () => {
               <FontAwesome
                 name={isRecording ? 'microphone' : 'microphone-slash'}
                 size={20}
-                color="#1a1a1a"
+                color={isRecording ? cIconOnAct : cIconOn}
               />
             </TouchableOpacity>
 
@@ -748,7 +747,7 @@ const TranslatorScreen = () => {
               <FontAwesome
                 name="volume-up"
                 size={20}
-                color={autoSpeak ? '#ffd11a' : cLoadText}
+                color={autoSpeak ? cAccentBg : cLoadText}
               />
             </TouchableOpacity>
           </View>

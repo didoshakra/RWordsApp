@@ -3,7 +3,13 @@
 // детекції тиші й розпізнавання, без жодного рефакторингу в окремі утиліти.
 // Прибрано: переклад, TTS, reverseMode, stage TRANSLATING.
 // Додано: крок "перший запис = тема", збереження в notes/note_themes/note_section.
-import React, {useState, useRef, useEffect, useCallback} from 'react';
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  useContext,
+} from 'react';
 import {
   View,
   Text,
@@ -30,6 +36,7 @@ import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import {PERMISSIONS, request, check, RESULTS} from 'react-native-permissions';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import NoteRecorderHelp from './NoteRecorderHelp';
+import {ThemeContext} from '@/context/ThemeContext';
 
 import {
   getOrCreateTodaySection,
@@ -42,22 +49,6 @@ import {
   deleteNote,
   getNotesByTheme,
 } from '../../db/notes/noteActions';
-
-const useTheme = () => {
-  const isDarkMode = useColorScheme() === 'dark';
-  return {
-    isDarkMode,
-    cPageBorderBg: isDarkMode ? '#0e0e10' : '#eef0f3',
-    cCardContainer: isDarkMode ? '#1c1c1f' : '#ffffff',
-    cCardBorder: isDarkMode ? '#333' : '#ddd',
-    cOutputBg: isDarkMode ? '#26262a' : '#f7f7fa',
-    cOutputBorder: isDarkMode ? '#3a3a40' : '#dcdce2',
-    cPageOn: isDarkMode ? '#f2f2f2' : '#1a1a1a',
-    cLoadText: isDarkMode ? '#cfcfcf' : '#555',
-    cErrorOn: '#e0524f',
-    cStatusBarBg: isDarkMode ? '#0e0e10' : '#eef0f3',
-  };
-};
 
 const API_BASE_URL = 'https://rwords.vercel.app/api';
 const NOTE_LANG = 'uk-UA';
@@ -88,18 +79,26 @@ const NoteRecorderScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const insets = useSafeAreaInsets();
-  const {
-    isDarkMode,
-    cPageBorderBg,
-    cCardContainer,
-    cCardBorder,
-    cOutputBg,
-    cOutputBorder,
-    cPageOn,
-    cLoadText,
-    cErrorOn,
-    cStatusBarBg,
-  } = useTheme();
+  // NoteRecorderScreen.js
+  const {colors, isDarkMode, getColorScheme} = useContext(ThemeContext);
+  const scheme = getColorScheme(0);
+
+  const cPageBorderBg = scheme.pageBg;
+  const cStatusBarBg = scheme.pageBg;
+  const cCardContainer = scheme.cardBg;
+  const cCardBorder = scheme.cardBorder;
+  const cOutputBg = scheme.inputBg;
+  const cOutputBorder = scheme.inputBorder;
+  const cPageOn = scheme.pageOn;
+  const cLoadText = scheme.cardOn;
+
+  const cAccentBg = scheme.accentBg;
+  const cMicIconOn = scheme.buttonOn;
+  const cActiveBg = scheme.activeBg;
+  const cBorder = scheme.border;
+
+  const cErrorBg = colors.errorBG;
+  const cErrorOn = colors.errorOn;
 
   const incomingThemeId = route?.params?.themeId ?? null;
 
@@ -613,7 +612,7 @@ const NoteRecorderScreen = () => {
               <MaterialIcons
                 name="flash-auto"
                 size={22}
-                color={autoRecognize ? '#ffd11a' : cLoadText}
+                color={autoRecognize ? cAccentBg : cLoadText}
               />
               <Text style={[styles.settingRowLabel, {color: cPageOn}]}>
                 Авто-розпізнавання
@@ -627,7 +626,7 @@ const NoteRecorderScreen = () => {
                 <Ionicons
                   name={autoRecognize ? 'toggle' : 'toggle-outline'}
                   size={28}
-                  color={autoRecognize ? '#ffd11a' : cLoadText}
+                  color={autoRecognize ? cAccentBg : cLoadText}
                 />
               </TouchableOpacity>
             </View>
@@ -641,6 +640,7 @@ const NoteRecorderScreen = () => {
                   <TouchableOpacity
                     style={[
                       styles.pauseBtn,
+                      {borderColor: cBorder},
                       {opacity: pauseDuration <= PAUSE_MIN ? 0.3 : 1},
                     ]}
                     disabled={pauseDuration <= PAUSE_MIN}
@@ -659,7 +659,8 @@ const NoteRecorderScreen = () => {
                   <TouchableOpacity
                     style={[
                       styles.pauseBtn,
-                      {opacity: pauseDuration >= PAUSE_MAX ? 0.3 : 1},
+                      {borderColor: cBorder},
+                      {opacity: pauseDuration <= PAUSE_MIN ? 0.3 : 1},
                     ]}
                     disabled={pauseDuration >= PAUSE_MAX}
                     onPress={() => {
@@ -703,7 +704,7 @@ const NoteRecorderScreen = () => {
                   style={[
                     styles.themePickerRow,
                     {borderColor: cOutputBorder},
-                    t.id === themeId && styles.themePickerRowActive,
+                    t.id === themeId && {backgroundColor: cActiveBg},
                   ]}
                   onPress={() => selectTheme(t)}>
                   <Text style={[styles.themePickerRowText, {color: cPageOn}]}>
@@ -717,7 +718,7 @@ const NoteRecorderScreen = () => {
               style={[
                 styles.actionBtn,
                 styles.confirmBtn,
-                {borderColor: cOutputBorder},
+                {backgroundColor: cActiveBg, borderColor: cOutputBorder},
               ]}
               onPress={startNewThemeFromPicker}>
               <Text style={[styles.actionBtnText, {color: cPageOn}]}>
@@ -749,7 +750,7 @@ const NoteRecorderScreen = () => {
               <MaterialIcons
                 name="flash-auto"
                 size={22}
-                color={autoRecognize ? '#ffd11a' : cLoadText}
+                color={autoRecognize ? 'cAccentBg' : cLoadText}
               />
             </TouchableOpacity>
 
@@ -757,7 +758,7 @@ const NoteRecorderScreen = () => {
               style={[
                 styles.pulseSmall,
                 {
-                  backgroundColor: cErrorOn,
+                  backgroundColor: cErrorBg,
                   transform: [{scale: pulseAnim}],
                   opacity: isRecording ? 0.35 : 0,
                 },
@@ -768,7 +769,7 @@ const NoteRecorderScreen = () => {
               onPress={onMicPress}
               style={[
                 styles.micButtonSmall,
-                {backgroundColor: isRecording ? cErrorOn : '#ffd11a'},
+                {backgroundColor: isRecording ? cErrorBg : cAccentBg},
               ]}
               accessibilityLabel={
                 isRecording ? 'Зупинити запис' : 'Записати голос'
@@ -776,7 +777,7 @@ const NoteRecorderScreen = () => {
               <FontAwesome
                 name={isRecording ? 'microphone' : 'microphone-slash'}
                 size={20}
-                color="#1a1a1a"
+                color={isRecording ? cErrorOn : cMicIconOn}
               />
             </TouchableOpacity>
             {/* Невидимий "двійник" лівої іконки — та сама розмітка, той самий розмір,
@@ -829,7 +830,7 @@ const NoteRecorderScreen = () => {
               style={[
                 styles.actionBtn,
                 styles.confirmBtn,
-                {borderColor: cOutputBorder},
+                {backgroundColor: cActiveBg, borderColor: cOutputBorder},
               ]}
               onPress={confirmTheme}>
               <Text style={[styles.actionBtnText, {color: cPageOn}]}>
@@ -843,7 +844,7 @@ const NoteRecorderScreen = () => {
               style={[
                 styles.actionBtn,
                 styles.confirmBtn,
-                {borderColor: cOutputBorder},
+                {backgroundColor: cActiveBg, borderColor: cOutputBorder},
               ]}
               onPress={onManualAdd}>
               <Text style={[styles.actionBtnText, {color: cPageOn}]}>
@@ -979,7 +980,6 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#aaa',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1006,9 +1006,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     marginBottom: 8,
-  },
-  themePickerRowActive: {
-    backgroundColor: 'rgba(255,209,26,0.2)',
   },
   themePickerRowText: {
     fontSize: 15,
@@ -1052,7 +1049,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginTop: 10,
   },
-  confirmBtn: {backgroundColor: 'rgba(255,209,26,0.2)'},
   actionBtnText: {fontSize: 14, fontWeight: '500'},
   listScroll: {flex: 1, marginTop: 12},
   listContent: {gap: 8, paddingBottom: 16},

@@ -12,10 +12,6 @@ import Words from '@/screens/words/Words';
 import WordsListLevels from '@/screens/words/WordsListLevels';
 import WordsAdd from '@/screens/words/WordsAdd';
 import WordsEdit from '@/screens/words/WordsEdit';
-import TopicsList from '@/screens/words/TopicList';
-
-import TopicsAdd from '@/screens/words/TopicsAdd';
-import TopicsEdit from '@/screens/words/TopicsEdit';
 import SectionsList from '@/screens/words/SectionsList';
 import SectionsAdd from '@/screens/words/SectionsAdd';
 import SectionsEdit from '@/screens/words/SectionsEdit';
@@ -24,7 +20,6 @@ import AppWebView from '@/components/web/AppWebView';
 import MenuScreen from '@/screens/MenuScreen';
 import SettingsScreen from '@/components/settings/SettingsScreen';
 //
-import AboutWords from '@/screens/AboutWords';
 import ImportTextScreen from '@/screens/words/ImportTextScreen';
 import TranslatorScreen from '@/screens/translator/TranslatorScreen';
 import NoteRecorderScreen from '@/screens/notes/NoteRecorderScreen';
@@ -81,21 +76,6 @@ export default function RootStack() {
         component={MenuScreen}
         options={{headerShown: false}}
       />
-      <Stack.Screen
-        name="AboutRWords"
-        component={AboutWords}
-        options={{headerShown: false}}
-      />
-      {/* <Stack.Screen
-        name="SignUp"
-        component={SignUp}
-        options={{headerShown: false}}
-      />
-      <Stack.Screen
-        name="ProfileScreen"
-        component={ProfileScreen}
-        options={{headerShown: false}}
-      /> */}
 
       {/* // Word */}
 
@@ -112,21 +92,6 @@ export default function RootStack() {
       <Stack.Screen
         name="WordsEdit"
         component={WordsEdit}
-        options={{headerShown: false}}
-      />
-      <Stack.Screen
-        name="TopicsList"
-        component={TopicsList}
-        options={{headerShown: false}}
-      />
-      <Stack.Screen
-        name="TopicsAdd"
-        component={TopicsAdd}
-        options={{headerShown: false}}
-      />
-      <Stack.Screen
-        name="TopicsEdit"
-        component={TopicsEdit}
         options={{headerShown: false}}
       />
 

@@ -38,8 +38,18 @@ const RuleFormScreen = () => {
   const editingRule = route.params?.itemData ?? null;
   const isEdit = !!editingRule;
 
+  // RuleFormScreen.js
+  // RuleFormScreen.js
+  // RuleFormScreen.js
   const {getColorScheme} = useContext(ThemeContext);
   const scheme = getColorScheme(0);
+
+  const cPageBg = scheme.pageBg;
+  const cPageOn = scheme.pageOn;
+  const cCardBg = scheme.cardBg;
+  const cButtonBg = scheme.buttonBg;
+  const cButtonOn = scheme.buttonOn;
+  const cBorder = scheme.border;
 
   const [title, setTitle] = useState(editingRule?.title ?? '');
   const [tableText, setTableText] = useState(() => {
@@ -86,30 +96,37 @@ const RuleFormScreen = () => {
   };
 
   return (
-    <SafeAreaView style={{flex: 1, backgroundColor: scheme.cardBg}}>
-      <View style={[styles.head, {backgroundColor: scheme.pageBg}]}>
+    <SafeAreaView style={{flex: 1, backgroundColor: cCardBg}}>
+      <View style={[styles.head, {backgroundColor: cPageBg}]}>
         <MyArrowBack
-          color={scheme.pageOn}
-          colorIconBg={scheme.pageBg}
+          color={cPageOn}
+          colorIconBg={cPageBg}
           sizeIcon={24}
           titleText={isEdit ? 'Редагувати правило' : 'Нове правило'}
         />
       </View>
 
-      <ScrollView style={{flex: 1, padding: 12}} keyboardShouldPersistTaps="handled">
-        <Text style={[styles.label, {color: scheme.pageOn}]}>Назва правила</Text>
+      <ScrollView
+        style={{flex: 1, padding: 12}}
+        keyboardShouldPersistTaps="handled">
+        <Text style={[styles.label, {color: cPageOn}]}>
+          Назва правила
+        </Text>
         <TextInput
           value={title}
           onChangeText={setTitle}
           placeholder="Наприклад: Часи"
           placeholderTextColor="#999"
-          style={[styles.input, {color: scheme.pageOn, borderColor: scheme.border}]}
+          style={[
+            styles.input,
+            {color: cPageOn, borderColor: cBorder},
+          ]}
         />
 
-        <Text style={[styles.label, {color: scheme.pageOn, marginTop: 16}]}>
+        <Text style={[styles.label, {color: cPageOn, marginTop: 16}]}>
           Вміст таблиці
         </Text>
-        <Text style={[styles.hint, {color: scheme.pageOn}]}>
+        <Text style={[styles.hint, {color: cPageOn}]}>
           Перший рядок — заголовки колонок, кожен наступний — рядок даних.
           Комірки розділяй символом "|". Приклад:{'\n\n'}
           Час | Формула{'\n'}
@@ -123,7 +140,10 @@ const RuleFormScreen = () => {
           placeholderTextColor="#999"
           multiline
           textAlignVertical="top"
-          style={[styles.textarea, {color: scheme.pageOn, borderColor: scheme.border}]}
+          style={[
+            styles.textarea,
+            {color: cPageOn, borderColor: cBorder},
+          ]}
         />
 
         <TouchableOpacity
@@ -131,9 +151,9 @@ const RuleFormScreen = () => {
           onPress={handleSave}
           style={[
             styles.saveBtn,
-            {backgroundColor: scheme.buttonBg, opacity: saving ? 0.6 : 1},
+            {backgroundColor: cButtonBg, opacity: saving ? 0.6 : 1},
           ]}>
-          <Text style={{color: scheme.buttonOn, fontWeight: '700'}}>
+          <Text style={{color: cButtonOn, fontWeight: '700'}}>
             {saving
               ? 'Збереження...'
               : isEdit

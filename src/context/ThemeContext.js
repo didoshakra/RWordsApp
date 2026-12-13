@@ -166,22 +166,6 @@ const ThemeProvider = ({children}) => {
         : [darkIndex(0), darkIndex(1), darkIndex(1)],
       titleOn: !isDarkMode ? [10, 10, 10] : [12, 12, 12],
 
-      //   // Назва шапки таблиці
-      //   headerBg: !isDarkMode ? [3, 4, 5] : [3, 4, 5],
-      //   headerOn: !isDarkMode ? [10, 10, 10] : [10, 10, 10],
-      //   headerBgAct: !isDarkMode ? [4, 5, 6] : [4, 5, 6],
-      //   headerOnAct: !isDarkMode ? [8, 9, 0] : [8, 9, 0],
-
-      //   // Елементи таблиці/меню
-      //   sectionBg: !isDarkMode ? [2, 3, 4] : [2, 3, 4],
-      //   sectionOn: !isDarkMode ? [9, 9, 9] : [9, 9, 9],
-      //   level1Bg: !isDarkMode ? [1, 2, 3] : [2, 3, 4],
-      //   level1On: !isDarkMode ? [9, 9, 9] : [9, 9, 9],
-      //   itemBg: !isDarkMode ? [darkIndex(5), 0, 1] : [darkIndex(5), 0, 1],
-      //   itemOn: !isDarkMode ? [9, 9, 9] : [9, 9, 9],
-      //   itemBgAct: !isDarkMode ? [0, 1, 2] : [0, 1, 2],
-      //   itemOnAct: !isDarkMode ? [8, 9, darkIndex(5)] : [8, 9, darkIndex(5)],
-
       // Назва шапки таблиці
       headerBg: !isDarkMode
         ? [3, 4, 5]
@@ -244,6 +228,13 @@ const ThemeProvider = ({children}) => {
         : [darkIndex(2), darkIndex(3), darkIndex(4)],
       buttonOnAct: !isDarkMode ? [12, 0, 1] : [1, 2, 9],
       buttonBorder: !isDarkMode ? [4, 5, 6] : [9, 10, 11],
+
+      // Іконки
+      iconBg: !isDarkMode ? [3, 3, 3] : [9, 9, 9],
+      iconOn: !isDarkMode ? [8, 8, 8] : [3, 3, 3],
+
+      iconBgAct: !isDarkMode ? [13, 13, 13] : [13, 13, 13],
+      iconOnAct: !isDarkMode ? [10, 10, 10] : [10, 10, 10],
 
       // Активний елемент
       activeBg: !isDarkMode ? [3, 4, 5] : [3, 4, 5],
@@ -495,6 +486,10 @@ const ThemeProvider = ({children}) => {
     ctIcon1: cTh12,
     ctIconAct1: cTh11,
     ctIcOnBgAct1: cTh10,
+
+    //підказка
+    // ThemeContext.js
+    inputPlaceholder: !isDarkMode ? [5, 6, 7] : [5, 6, 7],
   };
 
   const sizes = {

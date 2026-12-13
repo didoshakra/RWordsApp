@@ -51,6 +51,13 @@ const MenuScreen = () => {
   const cBotBarIconOnAct = scheme.iconTbOnAct;
   const cPageHeadBg = scheme.titleBg; //СтрілкаBG
   const cPageHeadText = scheme.titleOn;
+  const cCardBg = scheme.cardBg;
+  const cCardOn = scheme.cardOn;
+  const cCardBorder = scheme.cardBorder;
+  const cIconBg = scheme.iconBg;
+  const cIconOn = scheme.iconOn;
+  const cIconBgAct = scheme.iconBgAct;
+  const cIconOnAct = scheme.iconOnAct;
   const sizeIcon = sizes.sBarIcon;
   const sizeBg = sizeIcon + 5;
 
@@ -85,13 +92,82 @@ const MenuScreen = () => {
 
   const menuGroups = [
     {
+      title: 'Вивчення',
+      items: [
+        {
+          label: 'Вчити слова (слухай і оцінюй)',
+          iconTag: MaterialIcons,
+          icon: 'headphones',
+          screen: 'Words',
+        },
+        {
+          label: 'Навчання',
+          iconTag: MaterialIcons,
+          icon: 'auto-stories',
+          screen: 'LearningHomeScreen',
+        },
+        {
+          label: 'Правила',
+          iconTag: MaterialIcons,
+          icon: 'menu-book',
+          screen: 'RulesListLevels',
+        },
+        {
+          label: 'Уроки',
+          iconTag: MaterialIcons,
+          icon: 'school',
+          screen: 'LessonsListScreen',
+        },
+      ],
+    },
+    {
+      title: 'Мої матеріали',
+      items: [
+        {
+          label: 'Списки слів і виразів',
+          iconTag: MaterialIcons,
+          icon: 'library-books',
+          screen: 'WordsListLevels',
+        },
+        {
+          label: 'Список нотаток',
+          iconTag: MaterialIcons,
+          icon: 'list-alt',
+          screen: 'NotesListLevels',
+        },
+      ],
+    },
+    {
+      title: 'Інструменти',
+      items: [
+        {
+          label: 'Записник (диктування)',
+          iconTag: MaterialIcons,
+          icon: 'book',
+          screen: 'NoteRecorderScreen',
+        },
+        {
+          label: 'Перекладач',
+          iconTag: MaterialIcons,
+          icon: 'g-translate',
+          screen: 'TranslatorScreen',
+        },
+      ],
+    },
+    {
+      title: 'Сайт',
+      items: [
+        {
+          label: 'Сайт RWords',
+          iconTag: Ionicons,
+          icon: 'globe',
+          screen: 'AppWebView',
+        },
+      ],
+    },
+    {
       title: 'Налаштування',
       items: [
-        // {
-        //   label: 'Загальні налаштування',
-        //   icon: 'SettingsScreen',
-        //   screen: 'SettingsScreen',
-        // },
         {
           label: 'Колірні теми інтерфейсу',
           iconTag: MaterialIcons,
@@ -103,101 +179,11 @@ const MenuScreen = () => {
           iconTag: MaterialIcons,
           icon: 'system-update',
           action: updateApp,
+          highlight: isUpdateAvailable,
           note: isUpdateAvailable
             ? `Доступна v${latestVersion}`
             : `У вас остання версія v${latestVersion}`,
         },
-      ],
-    },
-    {
-      title: 'Головне',
-      items: [
-        {label: 'Home', iconTag: Entypo, icon: 'home', screen: 'Home'},
-        {
-          label: 'Перекладач',
-          iconTag: MaterialIcons,
-          icon: 'g-translate',
-          screen: 'TranslatorScreen',
-        },
-        {
-          label: 'Вчити слова (слухай і оцінюй)',
-          iconTag: MaterialIcons,
-          icon: 'headphones',
-          screen: 'Words',
-        },
-        {
-          label: 'Сайт RWords ',
-          iconTag: Ionicons,
-          icon: 'globe',
-          screen: 'AppWebView',
-        },
-        {
-          label: 'Записник ',
-          iconTag: Ionicons,
-          icon: 'book',
-          screen: 'NoteRecorderScreen',
-        },
-      ],
-    },
-    {
-      title: 'Вивчення мов ',
-      items: [
-        {
-          label: 'Списки слів і виразів',
-          iconTag: MaterialIcons,
-          icon: 'library-books',
-          screen: 'WordsListLevels',
-        },
-        {
-          label: 'Правила англійської мови',
-          iconTag: MaterialIcons,
-          icon: 'library-books',
-          screen: 'RulesListLevels',
-        },
-        {
-          label: 'Навчання',
-          iconTag: MaterialIcons,
-            // icon: 'school',
-            icon: 'auto-stories',
-          screen: 'LearningHomeScreen',
-        },
-        // {
-        //   label: 'Групи тем',
-        //   iconTag: MaterialIcons,
-        //   icon: 'category',
-        //   screen: 'SectionsList',
-        // },
-        // {
-        //   label: 'Теми слів та виразів ',
-        //   iconTag: MaterialIcons,
-        //   icon: 'category',
-        //   screen: 'TopicsList',
-        // },
-        // {label: 'Слова та вирази', icon: 'library-books', screen: 'WordsList'},
-      ],
-    },
-    {
-      title: 'Записник',
-      items: [
-        {
-          label: 'Нотатки',
-          iconTag: MaterialIcons,
-          icon: 'library-books',
-          screen: 'NotesListLevels',
-        },
-      ],
-    },
-
-    {
-      title: 'Інше',
-      items: [
-        {
-          label: 'Про додаток',
-          iconTag: MaterialIcons,
-          icon: 'info',
-          screen: 'AboutRWords',
-        },
-        // {label: 'Ще щось', icon: 'more-horiz', screen: 'SomethingElse'},
       ],
     },
   ];
@@ -247,15 +233,26 @@ const MenuScreen = () => {
             {/* <Text style={styles.version}>v{appVersion}</Text> */}
           </View>
           {menuGroups.map((group, index) => (
-            <View key={index} style={styles.groupContainer}>
-              <Text style={styles.groupTitle}>{group.title}</Text>
+            <View
+              key={index}
+              style={[
+                styles.groupContainer,
+                {backgroundColor: cCardBg, borderColor: cCardBorder},
+              ]}>
+              <Text
+                style={[
+                  styles.groupTitle,
+                  {color: cPageHeadText, backgroundColor: cPageHeadBg},
+                ]}>
+                {group.title}
+              </Text>
 
               {group.items.map((item, idx) => {
                 const Tag = item.iconTag;
                 return (
                   <TouchableOpacity
                     key={idx}
-                    style={styles.menuItem}
+                    style={[styles.menuItem, {borderBottomColor: cCardBorder}]}
                     onPress={() => {
                       if (item.action) {
                         item.action();
@@ -263,17 +260,30 @@ const MenuScreen = () => {
                         navigation.navigate(item.screen);
                       }
                     }}>
-                    <Tag
-                      name={item.icon}
-                      size={22}
-                      color="#333"
-                      style={styles.menuIcon}
-                    />
+                    <View
+                      style={[
+                        styles.menuIconWrap,
+                        {
+                          backgroundColor: item.highlight
+                            ? cIconBgAct
+                            : cIconBg,
+                        },
+                      ]}>
+                      <Tag
+                        name={item.icon}
+                        size={20}
+                        color={item.highlight ? cIconOnAct : cIconOn}
+                      />
+                    </View>
 
-                    <View style={{flexDirection: 'column'}}>
-                      <Text style={styles.menuLabel}>{item.label}</Text>
+                    <View style={{flexDirection: 'column', flex: 1}}>
+                      <Text style={[styles.menuLabel, {color: cCardOn}]}>
+                        {item.label}
+                      </Text>
                       {item.note && (
-                        <Text style={styles.note}>{item.note}</Text>
+                        <Text style={[styles.note, {color: cCardOn}]}>
+                          {item.note}
+                        </Text>
                       )}
                     </View>
                   </TouchableOpacity>
@@ -324,10 +334,9 @@ const styles = StyleSheet.create({
     color: '#555',
   },
   groupContainer: {
-    // marginTop: 20,
     marginBottom: 20,
-    backgroundColor: '#FFFFFF',
     borderRadius: 12,
+    borderWidth: 1,
     overflow: 'hidden',
     marginHorizontal: 16,
     shadowColor: '#000',
@@ -339,29 +348,30 @@ const styles = StyleSheet.create({
   groupTitle: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#333',
     padding: 12,
-    backgroundColor: '#F0F0F0',
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 14,
+    paddingVertical: 10,
     paddingHorizontal: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEE',
   },
-  menuIcon: {
+  menuIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: 12,
   },
   menuLabel: {
     fontSize: 14,
-    color: '#000',
   },
   note: {
-    fontSize: 10,
-    color: 'red',
+    fontSize: 11,
     marginTop: 2,
+    opacity: 0.75,
   },
   pageHeadContainer: {
     flexDirection: 'row',

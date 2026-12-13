@@ -33,8 +33,6 @@ const RulesListLevels = () => {
   const cPageHeadBg = scheme.pageBg;
   const cPageHeadText = scheme.pageOn;
   const cPageBg = scheme.pageBg;
-  const cModalBg = scheme.modalBg;
-  const cModalOn = scheme.modalOn;
   const sPageHeadIcon = sizes.sPageHeadIcon;
 
   React.useEffect(() => {
@@ -101,17 +99,17 @@ const RulesListLevels = () => {
     );
   };
 
-const handleTogglePriority = (id, accessor, newValue) => {
-  setTData(prev =>
-    prev.map(row =>
-      row.id === id ? {...row, [accessor]: newValue ? 1 : 0} : row,
-    ),
-  );
-  toggleRulePriority(id, newValue).catch(error => {
-    console.log('Помилка оновлення priority:', error);
-    loadRules();
-  });
-};
+  const handleTogglePriority = (id, accessor, newValue) => {
+    setTData(prev =>
+      prev.map(row =>
+        row.id === id ? {...row, [accessor]: newValue ? 1 : 0} : row,
+      ),
+    );
+    toggleRulePriority(id, newValue).catch(error => {
+      console.log('Помилка оновлення priority:', error);
+      loadRules();
+    });
+  };
 
   //*************************************************************** */
   const columns = [

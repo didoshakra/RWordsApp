@@ -34,8 +34,17 @@ import {ThemeContext} from '@/context/ThemeContext';
 const RuleScreen = ({route}) => {
   const {ruleId} = route.params;
   const navigation = useNavigation();
+  // RuleScreen.js
   const {getColorScheme} = useContext(ThemeContext);
   const scheme = getColorScheme(0);
+
+  const cPageBg = scheme.itemBg;
+  const cPageOn = scheme.itemOn;
+  const cTitleOn = scheme.titleOn;
+  const cHeaderBg = scheme.headerOn;
+  const cSectionBg = scheme.sectionBg;
+  const cButtonBg = scheme.buttonBg;
+  const cBorder = scheme.border;
 
   const [rule, setRule] = useState(null); // {id, title, columns, rows}
   const [loading, setLoading] = useState(true);
@@ -44,7 +53,7 @@ const RuleScreen = ({route}) => {
   useEffect(() => {
     const db = openDatabase();
     db.transaction(tx => {
-      tx.executeSql(              
+      tx.executeSql(
         'SELECT id, title, content_json FROM rules WHERE id = ?',
         [ruleId],
         (_, results) => {
@@ -81,9 +90,9 @@ const RuleScreen = ({route}) => {
   // Хедер з кнопкою "✕" — потрібен в усіх трьох станах екрана
   // (завантаження / помилка / готово), інакше з екрана нема як вийти.
   const CloseHeader = ({headTitle}) => (
-    <View style={[styles.head, {borderColor: scheme.border}]}>
+    <View style={[styles.head, {borderColor: cBorder}]}>
       <Text
-        style={[styles.headTitle, {color: scheme.titleOn}]}
+        style={[styles.headTitle, {color: cTitleOn}]}
         numberOfLines={1}>
         {headTitle}
       </Text>
@@ -91,17 +100,17 @@ const RuleScreen = ({route}) => {
         onPress={() => navigation.goBack()}
         hitSlop={{top: 12, bottom: 12, left: 12, right: 12}}
         style={styles.closeBtn}>
-        <MaterialIcons name="close" size={22} color={scheme.titleOn} />
+        <MaterialIcons name="close" size={22} color={cTitleOn} />
       </TouchableOpacity>
     </View>
   );
 
   if (loading) {
     return (
-      <View style={[styles.page, {backgroundColor: scheme.itemBg}]}>
+      <View style={[styles.page, {backgroundColor: cPageBg}]}>
         <CloseHeader headTitle="Правило" />
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={scheme.buttonBg} />
+          <ActivityIndicator size="large" color={cButtonBg} />
         </View>
       </View>
     );
@@ -109,10 +118,10 @@ const RuleScreen = ({route}) => {
 
   if (error || !rule) {
     return (
-      <View style={[styles.page, {backgroundColor: scheme.itemBg}]}>
+      <View style={[styles.page, {backgroundColor: cPageBg}]}>
         <CloseHeader headTitle="Правило" />
         <View style={styles.center}>
-          <Text style={{color: scheme.titleOn}}>{error}</Text>
+          <Text style={{color: cTitleOn}}>{error}</Text>
         </View>
       </View>
     );
@@ -123,7 +132,7 @@ const RuleScreen = ({route}) => {
   const colWidth = rule.columns.length <= 2 ? 180 : 140;
 
   return (
-    <View style={[styles.page, {backgroundColor: scheme.itemBg}]}>
+    <View style={[styles.page, {backgroundColor: cPageBg}]}>
       <CloseHeader headTitle={rule.title} />
 
       {/* Зовнішній ВЕРТИКАЛЬНИЙ скрол — саме його бракувало */}
@@ -144,7 +153,7 @@ const RuleScreen = ({route}) => {
                   key={i}
                   style={[
                     styles.headCell,
-                    {width: colWidth, backgroundColor: scheme.headerOn},
+                    {width: colWidth, backgroundColor: cHeaderBg},
                   ]}>
                   <Text style={styles.headText}>{col}</Text>
                 </View>
@@ -162,15 +171,15 @@ const RuleScreen = ({route}) => {
                       {
                         width: colWidth,
                         backgroundColor:
-                          ri % 2 === 0 ? scheme.itemBg : scheme.sectionBg,
-                        borderColor: scheme.border,
+                          ri % 2 === 0 ? cPageBg : cSectionBg,
+                        borderColor: cBorder,
                       },
                     ]}>
                     <Text
                       style={[
                         styles.cellText,
                         {
-                          color: scheme.itemOn,
+                          color: cPageOn,
                           fontWeight: ci === 0 ? '700' : '400',
                         },
                       ]}>

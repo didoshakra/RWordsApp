@@ -1,8 +1,7 @@
 // src/screens/lessons/LessonFormScreen.js
-// ОДИН екран для додавання ТА редагування уроку (як RuleFormScreen).
-//   - є route.params.itemData -> редагування
-//   - нема itemData          -> новий локальний урок
+// ОДИН екран для додавання ТА редагування уроку.
 // Реєструється в RootStack під іменами LessonsAdd і LessonsEdit.
+
 import React, {useContext, useState} from 'react';
 import {
   View,
@@ -36,6 +35,22 @@ const LessonFormScreen = () => {
   const {getColorScheme} = useContext(ThemeContext);
   const scheme = getColorScheme(0);
 
+  // Кольори компонента
+  const cPageBg = scheme.pageBg;
+  const cStatusBarBg = scheme.pageBg;
+  const cPageOn = scheme.pageOn;
+
+  const cInputBg = scheme.inputBg;
+  const cInputOn = scheme.inputOn;
+  const cInputBorder = scheme.inputBorder;
+  const cPlaceholder = scheme.inputPlaceholder;
+
+  const cActiveBg = scheme.activeBg;
+  const cActiveOn = scheme.activeOn;
+
+  const cButtonBg = scheme.buttonBg;
+  const cButtonOn = scheme.buttonOn;
+
   const [title, setTitle] = useState(editingLesson?.title ?? '');
   const [description, setDescription] = useState(
     editingLesson?.description ?? '',
@@ -48,6 +63,7 @@ const LessonFormScreen = () => {
       Alert.alert('Помилка', 'Введіть назву уроку');
       return;
     }
+
     setSaving(true);
     try {
       if (isEdit) {
@@ -71,11 +87,11 @@ const LessonFormScreen = () => {
   };
 
   return (
-    <SafeAreaView style={{flex: 1, backgroundColor: scheme.cardBg}}>
-      <View style={[styles.head, {backgroundColor: scheme.pageBg}]}>
+    <SafeAreaView style={{flex: 1, backgroundColor: cPageBg}}>
+      <View style={[styles.head, {backgroundColor: cStatusBarBg}]}>
         <MyArrowBack
-          color={scheme.pageOn}
-          colorIconBg={scheme.pageBg}
+          color={cPageOn}
+          colorIconBg={cStatusBarBg}
           sizeIcon={24}
           titleText={isEdit ? 'Редагувати урок' : 'Новий урок'}
         />
@@ -84,55 +100,67 @@ const LessonFormScreen = () => {
       <ScrollView
         style={{flex: 1, padding: 12}}
         keyboardShouldPersistTaps="handled">
-        <Text style={[styles.label, {color: scheme.pageOn}]}>Назва уроку</Text>
+        <Text style={[styles.label, {color: cPageOn}]}>Назва уроку</Text>
+
         <TextInput
           value={title}
           onChangeText={setTitle}
           placeholder="Наприклад: Урок 1"
-          placeholderTextColor="#999"
+          placeholderTextColor={cPlaceholder}
           style={[
             styles.input,
-            {color: scheme.pageOn, borderColor: scheme.border},
+            {
+              backgroundColor: cInputBg,
+              color: cInputOn,
+              borderColor: cInputBorder,
+            },
           ]}
         />
 
-        <Text style={[styles.label, {color: scheme.pageOn, marginTop: 16}]}>
+        <Text style={[styles.label, {color: cPageOn, marginTop: 16}]}>
           Опис
         </Text>
+
         <TextInput
           value={description}
           onChangeText={setDescription}
           placeholder="Необов'язково"
-          placeholderTextColor="#999"
+          placeholderTextColor={cPlaceholder}
           multiline
           textAlignVertical="top"
           style={[
             styles.textarea,
-            {color: scheme.pageOn, borderColor: scheme.border},
+            {
+              backgroundColor: cInputBg,
+              color: cInputOn,
+              borderColor: cInputBorder,
+            },
           ]}
         />
 
-        <Text style={[styles.label, {color: scheme.pageOn, marginTop: 16}]}>
+        <Text style={[styles.label, {color: cPageOn, marginTop: 16}]}>
           Статус
         </Text>
+
         <View style={styles.statusRow}>
           {STATUS_OPTIONS.map(opt => {
             const active = opt.key === status;
+
             return (
               <TouchableOpacity
                 key={opt.key}
                 onPress={() => setStatus(opt.key)}
                 style={[
                   styles.statusBtn,
-                  {borderColor: scheme.border},
+                  {borderColor: cInputBorder},
                   active && {
-                    backgroundColor: '#ffd11a',
-                    borderColor: '#ffd11a',
+                    backgroundColor: cActiveBg,
+                    borderColor: cActiveBg,
                   },
                 ]}>
                 <Text
                   style={{
-                    color: active ? '#1a1a1a' : scheme.pageOn,
+                    color: active ? cActiveOn : cPageOn,
                     fontWeight: '600',
                     fontSize: 13,
                   }}>
@@ -148,9 +176,9 @@ const LessonFormScreen = () => {
           onPress={handleSave}
           style={[
             styles.saveBtn,
-            {backgroundColor: scheme.buttonBg, opacity: saving ? 0.6 : 1},
+            {backgroundColor: cButtonBg, opacity: saving ? 0.6 : 1},
           ]}>
-          <Text style={{color: scheme.buttonOn, fontWeight: '700'}}>
+          <Text style={{color: cButtonOn, fontWeight: '700'}}>
             {saving
               ? 'Збереження...'
               : isEdit

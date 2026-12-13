@@ -14,6 +14,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
 import {ThemeContext} from '@/context/ThemeContext';
+import LearningHelp from './LearningHelp';
 
 const LearningHomeScreen = () => {
   const insets = useSafeAreaInsets();
@@ -71,7 +72,9 @@ const LearningHomeScreen = () => {
 
           <Text style={[styles.headerTitle, {color: cPageOn}]}>Навчання</Text>
 
-          <View style={styles.headerSpacer} />
+          <View style={styles.headerSpacer}>
+            <LearningHelp pcOn={cPageOn} indexScheme={1} />
+          </View>
         </View>
 
         {/* Картки */}

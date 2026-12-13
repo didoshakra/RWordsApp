@@ -1,6 +1,6 @@
 // screens/words/ImportTextScreen.js
 
-import React, {useState} from 'react';
+import React, {useState, useContext} from 'react';
 import {
   View,
   Text,
@@ -16,7 +16,8 @@ import {useNavigation, useRoute} from '@react-navigation/native';
 import {Picker} from '@react-native-picker/picker';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import {openDatabase} from '@/db/dbConfig';
-import ImportTextHelp from './ImportTextHelp';
+import {ThemeContext} from '@/context/ThemeContext';
+import {ImportTextHelp} from './ImportTextHelp';
 
 // ── Розбивка тексту на речення ──────────────────────────────
 function splitIntoSentences(text) {
@@ -143,6 +144,24 @@ function saveToDatabase({sectionName, topicName, sentences}, onDone) {
 export default function ImportTextScreen() {
   const navigation = useNavigation();
   const route = useRoute();
+  // Кольори теми
+  const {getColorScheme, colors} = useContext(ThemeContext);
+  const indexScheme = 0;
+  const scheme = getColorScheme(indexScheme);
+  const cPageBg = scheme.pageBg;
+  const cPageOn = scheme.pageOn;
+  const cInputBg = scheme.inputBg;
+  const cInputOn = scheme.inputOn;
+  const cInputBorder = scheme.inputBorder;
+  const cCardBg = scheme.cardBg;
+  const cCardOn = scheme.cardOn;
+  const cCardBorder = scheme.cardBorder;
+  const cBtnBg = scheme.buttonBg;
+  const cBtnOn = scheme.buttonOn;
+  const cAccentBg = scheme.accentBg;
+  const cAccentOn = scheme.accentOn;
+  const cError = colors.errorOn;
+  const cPlaceholder = `${cInputOn}99`;
   const sections = route.params?.sections || [];
 
   const [sectionId, setSectionId] = useState(
@@ -198,25 +217,24 @@ export default function ImportTextScreen() {
   };
 
   return (
-    <SafeAreaView style={st.safe}>
+    <SafeAreaView style={[st.safe, {backgroundColor: cPageBg}]}>
       <View style={st.head}>
         <MyArrowBack
-          color="#fff"
-          colorIconBg="#333"
+          color={cPageOn}
+          colorIconBg={cPageBg}
           sizeIcon={24}
           titleText="Імпорт тексту"
         />
+        <ImportTextHelp pcOn={cPageOn} indexScheme={indexScheme} />
       </View>
 
       <ScrollView style={st.scroll} keyboardShouldPersistTaps="handled">
-        {/* Секція — Picker */}
-        <Text style={st.label}>Секція</Text>
-        <View style={st.pickerWrap}>
+        {/* Секція: системний Picker */}
+        <Text style={[st.label, {color: cPageOn}]}>Секція</Text>
+        <View style={[st.pickerWrap, {borderColor: cInputBorder}]}>
           <Picker
             selectedValue={sectionId}
-            onValueChange={val => setSectionId(val)}
-            style={st.picker}
-            dropdownIconColor="#fff">
+            onValueChange={val => setSectionId(val)}>
             {sections.map(s => (
               <Picker.Item key={s.id} label={s.name} value={String(s.id)} />
             ))}
@@ -224,55 +242,90 @@ export default function ImportTextScreen() {
         </View>
 
         {/* Тема */}
-        <Text style={st.label}>Тема (нова назва)</Text>
+        <Text style={[st.label, {color: cPageOn}]}>Тема (нова назва)</Text>
         <TextInput
-          style={st.input}
+          style={[
+            st.input,
+            {
+              backgroundColor: cInputBg,
+              color: cInputOn,
+              borderColor: cInputBorder,
+            },
+          ]}
           value={topicName}
           onChangeText={setTopicName}
           placeholder="Назва тексту або статті"
-          placeholderTextColor="#6b7280"
+          placeholderTextColor={cPlaceholder}
         />
 
         {/* Текст */}
-        <Text style={st.label}>Текст</Text>
+        <Text style={[st.label, {color: cPageOn}]}>Текст</Text>
         <TextInput
-          style={st.textarea}
+          style={[
+            st.textarea,
+            {
+              backgroundColor: cInputBg,
+              color: cInputOn,
+              borderColor: cInputBorder,
+            },
+          ]}
           value={text}
           onChangeText={setText}
           placeholder="Вставте текст тут..."
-          placeholderTextColor="#6b7280"
+          placeholderTextColor={cPlaceholder}
           multiline
           textAlignVertical="top"
         />
 
         {/* Кнопки */}
         <View style={st.btnRow}>
-          <TouchableOpacity style={[st.btn, st.btnBlue]} onPress={handleSplit}>
-            <Text style={st.btnText}>✂️ Розбити на речення</Text>
+          <TouchableOpacity
+            style={[st.btn, {backgroundColor: cBtnBg}]}
+            onPress={handleSplit}>
+            <Text style={[st.btnText, {color: cBtnOn}]}>
+              ✂️ Розбити на речення
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[st.btn, st.btnGray]}
+            style={[
+              st.btn,
+              {
+                backgroundColor: cCardBg,
+                borderColor: cCardBorder,
+                borderWidth: 1,
+              },
+            ]}
             onPress={() => navigation.goBack()}>
-            <Text style={[st.btnText, {color: '#374151'}]}>Відмінити</Text>
+            <Text style={[st.btnText, {color: cCardOn}]}>Відмінити</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Preview речень */}
+        {/* Перегляд речень */}
         {sentences && (
-          <View style={st.preview}>
+          <View
+            style={[
+              st.preview,
+              {backgroundColor: cCardBg, borderColor: cCardBorder},
+            ]}>
             <View style={st.previewHead}>
-              <Text style={st.previewTitle} numberOfLines={1}>
+              <Text
+                style={[st.previewTitle, {color: cCardOn}]}
+                numberOfLines={1}>
                 {topicName}
               </Text>
-              <Text style={st.count}>{sentences.length} речень</Text>
+              <Text style={[st.count, {color: cCardOn}]}>
+                {sentences.length} речень
+              </Text>
             </View>
 
             {sentences.map((sentence, idx) => (
-              <View key={idx} style={st.row}>
-                <Text style={st.num}>{idx + 1}</Text>
-                <Text style={st.sentence}>{sentence}</Text>
+              <View
+                key={idx}
+                style={[st.row, {borderBottomColor: cCardBorder}]}>
+                <Text style={[st.num, {color: cCardOn}]}>{idx + 1}</Text>
+                <Text style={[st.sentence, {color: cCardOn}]}>{sentence}</Text>
                 <TouchableOpacity onPress={() => handleRemove(idx)}>
-                  <Text style={st.removeBtn}>✕</Text>
+                  <Text style={[st.removeBtn, {color: cError}]}>✕</Text>
                 </TouchableOpacity>
               </View>
             ))}
@@ -280,24 +333,29 @@ export default function ImportTextScreen() {
             {loading ? (
               <ActivityIndicator
                 style={{marginTop: 16}}
-                color="#22c55e"
+                color={cBtnBg}
                 size="large"
               />
             ) : (
               <View style={[st.btnRow, {marginTop: 16}]}>
                 <TouchableOpacity
-                  style={[st.btn, st.btnGreen]}
+                  style={[st.btn, {backgroundColor: cAccentBg}]}
                   onPress={handleImport}>
-                  <Text style={st.btnText}>
+                  <Text style={[st.btnText, {color: cAccentOn}]}>
                     ⬇ Імпортувати ({sentences.length})
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[st.btn, st.btnGray]}
+                  style={[
+                    st.btn,
+                    {
+                      backgroundColor: cCardBg,
+                      borderColor: cCardBorder,
+                      borderWidth: 1,
+                    },
+                  ]}
                   onPress={() => navigation.goBack()}>
-                  <Text style={[st.btnText, {color: '#374151'}]}>
-                    Відмінити
-                  </Text>
+                  <Text style={[st.btnText, {color: cCardOn}]}>Відмінити</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -311,20 +369,23 @@ export default function ImportTextScreen() {
 }
 
 const st = StyleSheet.create({
-  safe: {flex: 1, backgroundColor: '#1e1e2e'},
-  head: {paddingHorizontal: 8},
+  safe: {flex: 1},
+  head: {
+    paddingHorizontal: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   scroll: {flex: 1, paddingHorizontal: 16},
-  label: {color: '#9ca3af', fontSize: 13, marginTop: 16, marginBottom: 4},
+  label: {fontSize: 13, marginTop: 16, marginBottom: 4, opacity: 0.8},
   input: {
-    backgroundColor: '#2a2a3e',
-    color: '#fff',
+    borderWidth: 1,
     borderRadius: 10,
     padding: 12,
     fontSize: 14,
   },
   textarea: {
-    backgroundColor: '#2a2a3e',
-    color: '#fff',
+    borderWidth: 1,
     borderRadius: 10,
     padding: 12,
     fontSize: 14,
@@ -332,22 +393,18 @@ const st = StyleSheet.create({
     marginBottom: 12,
   },
   pickerWrap: {
-    backgroundColor: '#2a2a3e',
+    borderWidth: 1,
     borderRadius: 10,
     marginBottom: 4,
     overflow: 'hidden',
   },
-  picker: {color: '#fff'},
   btnRow: {flexDirection: 'row', gap: 10, marginTop: 12},
   btn: {flex: 1, borderRadius: 10, padding: 13, alignItems: 'center'},
-  btnBlue: {backgroundColor: '#3b82f6'},
-  btnGreen: {backgroundColor: '#22c55e'},
-  btnGray: {backgroundColor: '#e5e7eb'},
-  btnText: {color: '#fff', fontWeight: '700', fontSize: 14},
+  btnText: {fontWeight: '700', fontSize: 14},
   preview: {
     marginTop: 20,
     borderRadius: 12,
-    backgroundColor: '#2a2a3e',
+    borderWidth: 1,
     padding: 14,
   },
   previewHead: {
@@ -357,22 +414,20 @@ const st = StyleSheet.create({
     marginBottom: 12,
   },
   previewTitle: {
-    color: '#fff',
     fontWeight: '700',
     fontSize: 15,
     flex: 1,
     marginRight: 8,
   },
-  count: {color: '#9ca3af', fontSize: 13},
+  count: {fontSize: 13, opacity: 0.8},
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#ffffff11',
   },
-  num: {color: '#6b7280', fontSize: 11, minWidth: 24, paddingTop: 2},
-  sentence: {flex: 1, color: '#e5e7eb', fontSize: 13, lineHeight: 20},
-  removeBtn: {color: '#ef4444', fontSize: 14, paddingHorizontal: 4},
+  num: {fontSize: 11, minWidth: 24, paddingTop: 2, opacity: 0.7},
+  sentence: {flex: 1, fontSize: 13, lineHeight: 20},
+  removeBtn: {fontSize: 14, paddingHorizontal: 4},
 });
