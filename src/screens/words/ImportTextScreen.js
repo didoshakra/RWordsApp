@@ -16,6 +16,7 @@ import {useNavigation, useRoute} from '@react-navigation/native';
 import {Picker} from '@react-native-picker/picker';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import {openDatabase} from '@/db/dbConfig';
+import ImportTextHelp from './ImportTextHelp';
 
 // ── Розбивка тексту на речення ──────────────────────────────
 function splitIntoSentences(text) {

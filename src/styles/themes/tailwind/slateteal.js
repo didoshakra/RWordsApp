@@ -1,5 +1,3 @@
-//amber.js
-  /* Slate 50-800 */
 //tSlateTeal
 module.exports = [
   '#FFFFFF', //0
@@ -11,6 +9,7 @@ module.exports = [
   '#64748B', //6
   '#475569', //7
   '#334155', //8
+  '#1e293b', //9
   '#DC2626', //10-Akcent1
   '#0F766E', //11-Akcent
   '#CCFBF1', //12-Secondery/Легкий фон

@@ -1,0 +1,19 @@
+﻿
+src\context\ThemeContext copy.js:329:    cT13: unTheme[13], //'#5A6B82', // світліший холодний сіри
+й
+src\context\ThemeContext copy.js:330:    cT14: unTheme[14], //'#3E516C', // середній холодний сірий
+src\context\ThemeContext copy.js:331:    cT15: unTheme[15], //'#292929', // темний сірий (замінює #
+252525, більш нейтральний темний тон)
+src\context\ThemeContext copy.js:332:    cT16: unTheme[16], //'#1F1F1F', // дуже темний сірий (трох
+и світліший за #1E1E1E для балансу)
+src\context\ThemeContext copy.js:333:    cT17: unTheme[17], //'#0B101F', // глибокий темно-синій, м
+айже чорний
+src\context\ThemeContext copy.js:334:    cT18: unTheme[18], //'#FFFFFF', // білий
+src\context\ThemeContext.js:375:    cT13: unTheme[13], // 13-й колір основної палітри
+src\context\ThemeContext.js:376:    cT14: unTheme[darkIndex(0)],
+src\context\ThemeContext.js:377:    cT15: unTheme[darkIndex(1)],
+src\context\ThemeContext.js:378:    cT16: unTheme[darkIndex(2)],
+src\context\ThemeContext.js:379:    cT17: unTheme[darkIndex(3)],
+src\context\ThemeContext.js:380:    cT18: unTheme[darkIndex(4)],
+
+
