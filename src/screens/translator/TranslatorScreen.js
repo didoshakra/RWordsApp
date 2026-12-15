@@ -86,7 +86,7 @@ const langLabel = locale => {
 const TranslatorScreen = () => {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  // TranslatorScreen.js
+  // Кольори
   const {colors, isDarkMode, getColorScheme} = useContext(ThemeContext);
   const scheme = getColorScheme(0);
 
@@ -96,15 +96,12 @@ const TranslatorScreen = () => {
   const cCardBorder = scheme.cardBorder;
   const cOutputBg = scheme.inputBg;
   const cOutputBorder = scheme.inputBorder;
+  const cTitleOn = scheme.titleOn;
+  const cНeaderOn = scheme.header1On;
   const cPageOn = scheme.pageOn;
   const cLoadText = scheme.cardOn;
 
   const cAccentBg = scheme.accentBg;
-  const cAccentOn = scheme.buttonOn;
-  const cButtonBg = scheme.buttonBg;
-  const cButtonOn = scheme.buttonOn;
-  const cActiveBg = scheme.activeBg;
-  const cActiveOn = scheme.activeOn;
 
   const cIconBg = scheme.iconBg;
   const cIconOn = scheme.iconOn;
@@ -113,7 +110,6 @@ const TranslatorScreen = () => {
 
   const cErrorBg = colors.errorBG;
   const cErrorOn = colors.errorOn;
-
 
   // ── Мови з контексту ──
   const {settings, setSettings} = useContext(SettingsContext);
@@ -524,9 +520,19 @@ const TranslatorScreen = () => {
             <Ionicons name="arrow-back" size={22} color={cPageOn} />
           </TouchableOpacity>
 
-          <Text style={[styles.headerTitle, {color: cPageOn}]}>Перекладач</Text>
+          <Text style={[styles.headerTitle, {color: cTitleOn}]}>
+            Перекладач
+          </Text>
 
-          <TranslatorHelp pcOn={cPageOn} />
+          <View style={styles.headerRightGroup}>
+            <TouchableOpacity
+              onPress={() => setShowSettings(true)}
+              accessibilityLabel="Налаштування">
+              <Ionicons name="settings-outline" size={22} color={cPageOn} />
+            </TouchableOpacity>
+
+            <TranslatorHelp pcOn={cPageOn} />
+          </View>
         </View>
 
         {/* ── Новий рядок: пара мов + швидкий реверс ── */}
@@ -550,7 +556,7 @@ const TranslatorScreen = () => {
             <Ionicons
               name="swap-horizontal"
               size={18}
-              color={reverseMode ? cAccentBg : cLoadText}
+              color={reverseMode ? cIconOnAct : cIconOn}
             />
           </TouchableOpacity>
         </View>
@@ -562,7 +568,7 @@ const TranslatorScreen = () => {
               styles.settingsModal,
               {backgroundColor: cCardContainer, borderColor: cCardBorder},
             ]}>
-            <Text style={[styles.settingsTitle, {color: cPageOn}]}>
+            <Text style={[styles.settingsTitle, {color: cНeaderOn}]}>
               Налаштування
             </Text>
 
@@ -572,7 +578,7 @@ const TranslatorScreen = () => {
                 <Ionicons
                   name="swap-horizontal"
                   size={18}
-                  color={reverseMode ? cAccentBg : cLoadText}
+                  color={reverseMode ? cIconOnAct : cIconOn}
                   style={styles.settingLabelIcon}
                 />
 
@@ -600,10 +606,10 @@ const TranslatorScreen = () => {
             </View>
 
             <View style={styles.settingRow}>
-              <FontAwesome
-                name="volume-up"
-                size={20}
-                color={autoSpeak ? cAccentBg : cLoadText}
+              <MaterialIcons
+                name={autoSpeak ? 'volume-up' : 'volume-off'}
+                size={22}
+                color={autoSpeak ? cIconOnAct : cIconOn}
               />
               <Text style={[styles.settingRowLabel, {color: cPageOn}]}>
                 Авто-озвучення перекладу
@@ -620,9 +626,9 @@ const TranslatorScreen = () => {
             {/* Перейменовано: Авто-розпізнавання після паузи */}
             <View style={styles.settingRow}>
               <MaterialIcons
-                name="flash-auto"
+                name={autoRecognize ? 'flash-auto' : 'flash-off'}
                 size={22}
-                color={autoRecognize ? cAccentBg : cLoadText}
+                color={autoRecognize ? cIconOnAct : cIconOn}
               />
               <Text style={[styles.settingRowLabel, {color: cPageOn}]}>
                 Авто-розпізнавання
@@ -701,12 +707,18 @@ const TranslatorScreen = () => {
                 setAutoRecognize(next);
                 saveSetting(KEY_AUTO_RECOGNIZE, next);
               }}
-              style={styles.micRowSideIcon}
+              style={[
+                // styles.micRowSideIcon,
+                autoRecognize && {
+                  backgroundColor: cIconBgAct,
+                  borderRadius: 18,
+                },
+              ]}
               accessibilityLabel="Авто-розпізнавання">
               <MaterialIcons
-                name="flash-auto"
+                name={autoRecognize ? 'flash-auto' : 'flash-off'}
                 size={22}
-                color={autoRecognize ? cAccentBg : cLoadText}
+                color={autoRecognize ? cIconOnAct : cIconOn}
               />
             </TouchableOpacity>
 
@@ -716,7 +728,7 @@ const TranslatorScreen = () => {
                 {
                   backgroundColor: cIconBgAct,
                   transform: [{scale: pulseAnim}],
-                  opacity: isRecording ? 0.35 : 0,
+                  opacity: isRecording ? 0.65 : 0,
                 },
               ]}
             />
@@ -742,12 +754,18 @@ const TranslatorScreen = () => {
                 setAutoSpeak(!autoSpeak);
                 saveSetting(KEY_AUTO_SPEAK, !autoSpeak);
               }}
-              style={styles.micRowSideIcon}
+              //   style={styles.micRowSideIcon}
               accessibilityLabel="Авто-озвучення">
-              <FontAwesome
-                name="volume-up"
+              {/* <FontAwesome
+                // name="volume-up"
+                name={autoSpeak ? 'volume-up' : 'volume-down'}
                 size={20}
-                color={autoSpeak ? cAccentBg : cLoadText}
+                color={autoRecognize ? cIconOnAct : cIconOn}
+              /> */}
+              <MaterialIcons
+                name={autoSpeak ? 'volume-up' : 'volume-off'}
+                size={22}
+                color={autoSpeak ? cIconOnAct : cIconOn}
               />
             </TouchableOpacity>
           </View>
@@ -780,7 +798,7 @@ const TranslatorScreen = () => {
                 value={originalText}
                 onChangeText={text => {
                   setOriginalText(text);
-                  // Якщо змінили текст після результату — скидаємо переклад
+                  //   Якщо змінили текст після результату — скидаємо переклад
                   if (stage === STAGE.RESULT) {
                     setTranslatedText('');
                     setStage(STAGE.IDLE);
@@ -828,7 +846,12 @@ const TranslatorScreen = () => {
                     onPress={() => speakTranslation(translatedText)}
                     style={styles.playBtn}
                     accessibilityLabel="Озвучити переклад">
-                    <FontAwesome name="volume-up" size={20} color={cPageOn} />
+                    {/* <FontAwesome name="volume-up" size={20} color={cPageOn} /> */}
+                    <MaterialIcons
+                      name={autoSpeak ? 'volume-up' : 'volume-off'}
+                      size={22}
+                      color={autoSpeak ? cIconOnAct : cIconOn}
+                    />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -899,7 +922,8 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: 'Poppins-Regular',
+    textAlign: 'center',
+    // fontFamily: 'Poppins-Regular',
   },
   reverseIcon: {
     marginTop: 1,
@@ -986,9 +1010,9 @@ const styles = StyleSheet.create({
   },
   pulseSmall: {
     position: 'absolute',
-    width: 72, // було 55
-    height: 72, // було 55
-    borderRadius: 36,
+    width: 80, // було 55
+    height: 80, // було 55
+    borderRadius: 40,
   },
   micButtonSmall: {
     width: 56, // було 42

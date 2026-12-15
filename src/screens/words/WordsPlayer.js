@@ -1,18 +1,20 @@
-//screen/words/WordsPlayer.js
-// screens/WordsPlayer.js
-//
-// Презентаційний компонент — лише вміст гілки isStarted=true з Words.js.
-// Жодної власної логіки/стану: всі дані та колбеки приходять пропсами
-// з контейнера Words.js, який лишається єдиним власником стану,
-// ефектів циклу, TTS та голосового керування.
+// screens/words/WordsPlayer.js
+// Презентаційний компонент: картки оригіналу й перекладу (+ картинка).
+// Вся логіка й стан приходять пропсами.
 import React from 'react';
-import {View, Text, TouchableOpacity, Image, ScrollView, StyleSheet} from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Image,
+  ScrollView,
+  StyleSheet,
+} from 'react-native';
 
 const WordsPlayer = ({
   wordData,
   wordIndex,
   showImg,
-// isImageDefault,
   imageSource,
   isDefault,
   getFontSize,
@@ -24,76 +26,71 @@ const WordsPlayer = ({
   cOutputBorder,
   cPageOn,
   cKnownText,
+  tapsEnabled = true, // false: картки без тапів (вікно «Озвучити»)
 }) => {
   const current = wordData[wordIndex];
   if (!current) return null;
 
+  const topText = reverseOrder ? current.translation || '' : current.word || '';
+  const bottomText = reverseOrder
+    ? current.word || ''
+    : current.translation || '';
+
+  const Tap = tapsEnabled ? TouchableOpacity : View;
+  const tapProps = cmd =>
+    tapsEnabled ? {onPress: () => handleCommand(cmd), activeOpacity: 0.8} : {};
+
+  const cardStyle = [
+    styles.wordTextContainer,
+    {flex: 1, backgroundColor: cOutputBg, borderColor: cOutputBorder},
+  ];
+
   return (
     <>
-      {showImg && !isDefault && (
-        <View
-          style={[
-            styles.wordTextContainer,
-            {flex: 1, backgroundColor: cOutputBg, borderColor: cOutputBorder},
-          ]}>
+      {showImg && !isDefault && imageSource && (
+        <View style={cardStyle}>
           <Image source={imageSource} style={styles.wordImage} />
         </View>
       )}
 
       {/* Оригінал */}
-      <TouchableOpacity
-        onPress={() => handleCommand('know')}
-        activeOpacity={0.8}
-        style={{flex: 1}}>
+      <Tap {...tapProps('know')} style={{flex: 1}}>
         <ScrollView
           style={{flex: 1}}
           contentContainerStyle={{flexGrow: 1, justifyContent: 'center'}}
           showsVerticalScrollIndicator={true}>
-          <View
-            style={[
-              styles.wordTextContainer,
-              {flex: 1, backgroundColor: cOutputBg},
-            ]}>
+          <View style={cardStyle}>
             <Text style={styles.cardBadgeLeft}>✅</Text>
             <Text
               style={[
                 styles.wordText,
                 {
                   color: current.know === 1 ? cKnownText : cPageOn,
-                  fontSize: getFontSize(current.word || ''),
+                  fontSize: getFontSize(topText),
                 },
               ]}>
-              {reverseOrder ? current.translation || '' : current.word || ''}
+              {topText}
             </Text>
           </View>
         </ScrollView>
-      </TouchableOpacity>
+      </Tap>
 
       {/* Переклад */}
       {translateWord && (
-        <TouchableOpacity
-          onPress={() => handleCommand('dont_know')}
-          activeOpacity={0.8}
-          style={{flex: 1}}>
+        <Tap {...tapProps('dont_know')} style={{flex: 1}}>
           <ScrollView
             style={{flex: 1}}
             contentContainerStyle={{flexGrow: 1, justifyContent: 'center'}}
             showsVerticalScrollIndicator={true}>
-            <View
-              style={[
-                styles.wordTextContainer,
-                {flex: 1, backgroundColor: cOutputBg},
-              ]}>
+            <View style={cardStyle}>
               <Text style={styles.cardBadgeLeft}>❌</Text>
               {showTranslation ? (
                 <Text
                   style={[
                     styles.wordText,
-                    {color: cPageOn, fontSize: getFontSize(current.word || '')},
+                    {color: cPageOn, fontSize: getFontSize(bottomText)},
                   ]}>
-                  {reverseOrder
-                    ? current.word || ''
-                    : current.translation || ''}
+                  {bottomText}
                 </Text>
               ) : (
                 <Text style={[styles.wordText, {color: cPageOn, fontSize: 36}]}>
@@ -102,7 +99,7 @@ const WordsPlayer = ({
               )}
             </View>
           </ScrollView>
-        </TouchableOpacity>
+        </Tap>
       )}
     </>
   );
@@ -127,7 +124,7 @@ const styles = StyleSheet.create({
   wordText: {
     textAlign: 'center',
     fontSize: 26,
-    fontFamily: 'Poppins-Regular ',
+    fontFamily: 'Poppins-Regular',
   },
   cardBadgeLeft: {
     position: 'absolute',

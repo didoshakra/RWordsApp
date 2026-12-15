@@ -12,7 +12,8 @@ import Words from '@/screens/words/Words';
 import WordsListLevels from '@/screens/words/WordsListLevels';
 import WordsAdd from '@/screens/words/WordsAdd';
 import WordsEdit from '@/screens/words/WordsEdit';
-import SectionsList from '@/screens/words/SectionsList';
+import TopicsAdd from '@/screens/words/TopicsAdd';
+import TopicsEdit from '@/screens/words/TopicsEdit';
 import SectionsAdd from '@/screens/words/SectionsAdd';
 import SectionsEdit from '@/screens/words/SectionsEdit';
 import Profile from '@/screens/registration/Profile';
@@ -54,13 +55,6 @@ export default function RootStack() {
         component={Home}
         options={{headerShown: false}}
       />
-      {/* <Stack.Screen
-        name="Profile"
-        component={Profile}
-        options={{headerShown: false}}
-      />
-      <Stack.Screen name="Settings" component={Settings} /> */}
-
       <Stack.Screen
         name="ColorSettings"
         component={ColorSettings}
@@ -94,12 +88,18 @@ export default function RootStack() {
         component={WordsEdit}
         options={{headerShown: false}}
       />
-
+      
       <Stack.Screen
-        name="SectionsList"
-        component={SectionsList}
+        name="TopicsAdd"
+        component={TopicsAdd}
         options={{headerShown: false}}
       />
+      <Stack.Screen
+        name="TopicsEdit"
+        component={TopicsEdit}
+        options={{headerShown: false}}
+      />
+
       <Stack.Screen
         name="SectionsAdd"
         component={SectionsAdd}

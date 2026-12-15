@@ -36,6 +36,7 @@ import {
   updateLessonRulesPn,
 } from '@/db/lessons/lessonsActions';
 import LessonRulesHelp from './LessonRulesHelp';
+import {toggleRulePriority} from '@/db/rules/rulesActions';
 
 const LessonRulesScreen = () => {
   const navigation = useNavigation();
@@ -125,6 +126,18 @@ const LessonRulesScreen = () => {
     );
   };
 
+  const handleTogglePriority = (id, accessor, newValue) => {
+    setTData(prev =>
+      prev.map(row =>
+        row.id === id ? {...row, [accessor]: newValue ? 1 : 0} : row,
+      ),
+    );
+    toggleRulePriority(id, newValue).catch(error => {
+      console.log('Помилка оновлення priority:', error);
+      loadRules();
+    });
+  };
+
   const columns = [
     {
       label: '⭐',
@@ -179,6 +192,7 @@ const LessonRulesScreen = () => {
             navigation.navigate('RulesEdit', {itemData: activeRow})
           }
           onDelete={confirmRemove}
+          onToggleFlag={handleTogglePriority}
           onOpenRule={ruleId => navigation.navigate('RuleScreen', {ruleId})}
           openRuleField={'id'}
           onSavePn={reindexed =>

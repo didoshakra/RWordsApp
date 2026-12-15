@@ -32,6 +32,7 @@ export function useWordPlayer(wordData, settings, options = {}) {
   const translateVoice1 = settings?.voiceByLanguage?.translateVoice1 ?? '';
   const translateVoice2 = settings?.voiceByLanguage?.translateVoice2 ?? '';
   const reverseOrder = settings?.reverseOrder ?? false;
+  const delayVoiceCommand = settings?.delayVoiceCommand ?? 1000;
 
   // ── Стан ──────────────────────────────────────────────────────
   const [wordIndex, setWordIndex] = useState(initialIndex);
@@ -42,6 +43,11 @@ export function useWordPlayer(wordData, settings, options = {}) {
   // ── Refs ───────────────────────────────────────────────────────
   const timerRef = useRef(null);
   const wordStartTimeRef = useRef(null);
+  const lastKnowRef = useRef(false);
+  const lastKnowTimerRef = useRef(null);
+  // Колбеки з options читаємо через ref, щоб не плодити залежності
+  const optsRef = useRef(options);
+  optsRef.current = options;
 
   // ── Helpers ───────────────────────────────────────────────────
   const speak = useCallback((text, language, voiceId = null) => {
@@ -65,6 +71,28 @@ export function useWordPlayer(wordData, settings, options = {}) {
       baseDurationPerWord * (1 - adjustmentFactor * Math.log10(words + 1));
     return Math.max(words * adjusted, 500);
   }, []);
+
+  const resolveRelatedWord = () => {
+    const delta = Date.now() - (wordStartTimeRef.current ?? 0);
+    if (delta < delayVoiceCommand) {
+      if (!lastKnowRef.current) {
+        lastKnowRef.current = true;
+        if (lastKnowTimerRef.current) clearTimeout(lastKnowTimerRef.current);
+        lastKnowTimerRef.current = setTimeout(() => {
+          lastKnowRef.current = false;
+          lastKnowTimerRef.current = null;
+        }, delayVoiceCommand);
+      }
+    } else {
+      lastKnowRef.current = false;
+      if (lastKnowTimerRef.current) {
+        clearTimeout(lastKnowTimerRef.current);
+        lastKnowTimerRef.current = null;
+      }
+    }
+    const idx = lastKnowRef.current ? wordIndex - 1 : wordIndex;
+    return wordData[idx] ?? null;
+  };
 
   // ── Навігація по словах ───────────────────────────────────────
   const nextWord = useCallback(() => {
@@ -135,7 +163,7 @@ export function useWordPlayer(wordData, settings, options = {}) {
    *          'next' | 'back' | 'next_topic' | 'prev_topic' | 'reset'
    */
   const playerCommand = useCallback(
-    command => {
+    (command, arg) => {
       switch (command) {
         case 'start':
           if (!wordData.length) return;
@@ -184,11 +212,52 @@ export function useWordPlayer(wordData, settings, options = {}) {
           setIsRunning(true);
           prevTopic();
           break;
+        case 'continue': {
+          // arg: індекс слова, з якого продовжити (знаходить екран)
+          if (!wordData.length) return;
+          setIsStarted(true);
+          setIsRunning(true);
+          setWordIndex(arg > -1 && arg < wordData.length ? arg : 0);
+          setShowTranslation(false);
+          break;
+        }
 
+        case 'know':
+        case 'dont_know': {
+          if (!isStarted) return;
+          const w = resolveRelatedWord();
+          if (w) optsRef.current.onKnow?.(w, command === 'know' ? 1 : 0);
+          if (command === 'know') nextWord(); // як у Words.js: «не знаю» лишається на слові
+          break;
+        }
+
+        case 'to_begin': {
+          if (!isStarted) return;
+          if (timerRef.current) clearTimeout(timerRef.current);
+          setIsStarted(false);
+          setIsRunning(false);
+          setShowTranslation(false);
+          optsRef.current.onSaveIndex?.(wordData[wordIndex] ?? null);
+          stopSpeak();
+          break;
+        }
+
+        case 'exit': {
+          // Лише зупиняє й зберігає позицію; goBack() робить сам екран
+          if (!isStarted) return;
+          if (timerRef.current) clearTimeout(timerRef.current);
+          setIsRunning(false);
+          setShowTranslation(false);
+          optsRef.current.onSaveIndex?.(wordData[wordIndex] ?? null);
+          Tts.stop();
+          break;
+        }
         // Повний скид (вихід з режиму відтворення)
         case 'reset':
           if (timerRef.current) clearTimeout(timerRef.current);
           Tts.stop();
+          lastKnowRef.current = false;
+          if (lastKnowTimerRef.current) clearTimeout(lastKnowTimerRef.current);
           setIsStarted(false);
           setIsRunning(false);
           setShowTranslation(false);
@@ -199,7 +268,17 @@ export function useWordPlayer(wordData, settings, options = {}) {
           console.log('useWordPlayer: невідома команда', command);
       }
     },
-    [wordData, stopSpeak, nextWord, backWord, nextTopic, prevTopic],
+    [
+      wordData,
+      wordIndex,
+      isStarted,
+      stopSpeak,
+      nextWord,
+      backWord,
+      nextTopic,
+      prevTopic,
+      delayVoiceCommand,
+    ],
   );
 
   // ── Цикл: озвучка оригіналу ───────────────────────────────────

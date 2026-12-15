@@ -28,7 +28,6 @@ import {
   FlatList,
   Modal,
 } from 'react-native';
-// import {useFocusEffect} from '@react-navigation/native';
 import Entypo from 'react-native-vector-icons/Entypo';
 import Feather from 'react-native-vector-icons/Feather';
 import AntDesign from 'react-native-vector-icons/AntDesign';
@@ -42,7 +41,7 @@ LogBox.ignoreLogs([
   'ref.measureLayout must be called with a ref to a native component',
 ]);
 
-// Панель управління шириною стовпця
+/// Панель управління шириною стовпця
 function ResizeDock({
   open,
   column,
@@ -52,27 +51,34 @@ function ResizeDock({
   step = 10,
   min = 30,
   max = 1000,
+  cBg,
+  cOn,
+  cBorder,
+  cBtnBg,
+  cBtnOn,
 }) {
   if (!open || !column) return null;
+  const btnStyle = [styles.resBtn, {backgroundColor: cBtnBg, borderColor: cBorder}];
   return (
-    <View style={styles.resizeDock}>
-      <Text style={styles.resizeDockLabel}>{column}</Text>
+    <View
+      style={[styles.resizeDock, {backgroundColor: cBg, borderColor: cBorder}]}>
+      <Text style={[styles.resizeDockLabel, {color: cOn}]}>{column}</Text>
       <View style={styles.resizeDockBtns}>
         <TouchableOpacity
           onPress={() => onChange(Math.max(min, width - step))}
-          style={styles.resBtn}>
-          <Text style={{fontSize: 20}}>-</Text>
+          style={btnStyle}>
+          <Text style={{fontSize: 20, color: cBtnOn}}>-</Text>
         </TouchableOpacity>
-        <Text style={styles.resizeDockWidth}>{width}px</Text>
+        <Text style={[styles.resizeDockWidth, {color: cOn}]}>{width}px</Text>
         <TouchableOpacity
           onPress={() => onChange(Math.min(max, width + step))}
-          style={styles.resBtn}>
-          <Text style={{fontSize: 20}}>+</Text>
+          style={btnStyle}>
+          <Text style={{fontSize: 20, color: cBtnOn}}>+</Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={onClose}
-          style={[styles.resBtn, {marginLeft: 30}]}>
-          <Text style={{fontWeight: 'bold'}}>Готово</Text>
+          style={[...btnStyle, {marginLeft: 30}]}>
+          <Text style={{fontWeight: 'bold', color: cBtnOn}}>Готово</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -111,7 +117,7 @@ const TableViewLevels = ({
   extraActions = [], // [{label, icon, single, onPress}] — додаткові пункти меню
   hidePlayer = false, // сховати пункт «Озвучити» (правила, нотатки тощо)
 }) => {
-  const {sizes, getColorScheme} = useContext(ThemeContext);
+  const {sizes, getColorScheme, colors} = useContext(ThemeContext);
   const sPageTitleFont = sizes.sPageTitleFont;
   const scheme = getColorScheme(indexScheme);
   const cTableTitleText = scheme.titleOn;
@@ -131,12 +137,12 @@ const TableViewLevels = ({
   const cModalBg = scheme.modalBg;
   const cModalOn = scheme.modalOn;
   const cIcon = scheme.buttonOn;
-  //   console.log(
-  //     'TableViewLevel/openRuleField:',
-  //     openRuleField,
-  //     'onOpenRule:',
-  //     typeof onOpenRule,
-  //   );
+  const cErrorBg = colors.errorBG;
+  const cError = colors.errorOn;
+  const cOverlay = colors.eclipBg;
+  const cLink = colors.link;
+  const cWarn = colors.warningOn;
+  const cHeaderBg = scheme.headerBg;
 
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedRowsData, setSelectedRowsData] = useState([]); // ← масив об'єктів
@@ -156,9 +162,6 @@ const TableViewLevels = ({
   const [fabMenuVisible, setFabMenuVisible] = useState(false);
   // Вибір секції, коли додаємо Тему і секцій декілька
   const [sectionPicker, setSectionPicker] = useState({visible: false});
-  //   console.log('TableViewLevels.js/data', data);
-  //   console.log('TableViewLevels.js/dataLevel1', dataLevel1);
-  //   console.log('TableViewLevels.js/dataLevel2', dataLevel2);
 
   // Плоский режим (без тем/секцій) — саме так викликається для rules
   const isFlatMode = dataLevel1.length === 0 && dataLevel2.length === 0;
@@ -168,10 +171,6 @@ const TableViewLevels = ({
       columns.reduce((acc, col) => ({...acc, [col.accessor]: col.width}), {}),
     );
   }, [columns]);
-
-  //   useEffect(() => {
-  //     dataRef.current = data;
-  //   }, [data]);
 
   // --- Формуємо трирівневу структуру для SectionList ---
   const sections = useMemo(() => {
@@ -487,7 +486,7 @@ const TableViewLevels = ({
                 (📋{totalCount}
                 {selectedCount > 0 ? <Text>{`✔️${selectedCount}`}</Text> : null}
                 {notFilled > 0 ? (
-                  <Text style={{color: 'red'}}>{`❗${notFilled}`}</Text>
+                  <Text style={{color: cError}}>{`❗${notFilled}`}</Text>
                 ) : null}
                 )
               </Text>
@@ -497,7 +496,16 @@ const TableViewLevels = ({
         </View>
       );
     },
-    [expandedLevel2, selectedRowsSet],
+    [
+      expandedLevel2,
+      selectedRowsSet,
+      data,
+      cSectionBg,
+      cSectionOn,
+      cItemOn,
+      cItemOnAct,
+      cError,
+    ],
   );
 
   // --- Спільний рендер вмісту одного рядка даних (чекбокс, іконка правила,
@@ -513,7 +521,7 @@ const TableViewLevels = ({
         const targetIdx = idx + moveOffset;
 
         if (item.id === word.id) {
-          moveMarker = <Text style={{color: 'orange', fontSize: 16}}>⮞</Text>;
+          moveMarker = <Text style={{color: cWarn, fontSize: 16}}>⮞</Text>;
         } else if (item.topic_id === word.topic_id) {
           const itemGroupKey =
             item.group_key && item.group_key.trim()
@@ -529,13 +537,13 @@ const TableViewLevels = ({
             itemGroupIdx === targetIdx &&
             groupItems[0]?.id === item.id
           ) {
-            moveMarker = <Text style={{color: 'orange', fontSize: 16}}>▲</Text>;
+            moveMarker = <Text style={{color: cWarn, fontSize: 16}}>▲</Text>;
           } else if (
             moveOffset > 0 &&
             itemGroupIdx === targetIdx &&
             groupItems[groupItems.length - 1]?.id === item.id
           ) {
-            moveMarker = <Text style={{color: 'orange', fontSize: 16}}>▼</Text>;
+            moveMarker = <Text style={{color: cWarn, fontSize: 16}}>▼</Text>;
           }
         }
       }
@@ -562,7 +570,7 @@ const TableViewLevels = ({
               <MaterialCommunityIcons
                 name="book-open-page-variant-outline"
                 size={18}
-                color="red" // тимчасово захардкодь
+                color={cError} // тимчасово захардкодь
               />
             </TouchableOpacity>
           ) : null}
@@ -613,7 +621,7 @@ const TableViewLevels = ({
                   <MaterialIcons
                     name={isOn ? 'star' : 'star-border'}
                     size={20}
-                    color={isOn ? '#f5a623' : cItemOn}
+                    color={isOn ? cWarn : cItemOn}
                   />
                 </TouchableOpacity>
               );
@@ -638,7 +646,7 @@ const TableViewLevels = ({
                     style={[
                       styles.rowText,
                       {
-                        color: '#1a73e8',
+                        color: cLink,
                         fontWeight: '700',
                         textDecorationLine: 'underline',
                         lineHeight: 20,
@@ -701,6 +709,9 @@ const TableViewLevels = ({
       onOpenRule,
       openRuleField,
       onCellPress,
+      cError,
+      cWarn,
+      cLink,
     ],
   );
 
@@ -828,7 +839,7 @@ const TableViewLevels = ({
                         w => !w.word?.trim() || !w.translation?.trim(),
                       ).length;
                       return notFilled > 0 ? (
-                        <Text style={{color: 'red'}}>{` ❗${notFilled}`}</Text>
+                        <Text style={{color: cError}}>{` ❗${notFilled}`}</Text>
                       ) : null;
                     })()}
                     )
@@ -899,6 +910,7 @@ const TableViewLevels = ({
       cSectionOn,
       cItemOn,
       cItemOnAct,
+      cError,
     ],
   );
   // Якщо showPlayer — рендеримо тільки WordPlayerBar на весь екран
@@ -919,7 +931,7 @@ const TableViewLevels = ({
       {/* Заголовок сторінки */}
       <View style={styles.pageHeadContainer}>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-          <Text>✅ {selectedRows.length}</Text>
+          <Text style={{color: cTableTitleText}}>✅ {selectedRows.length}</Text>
         </View>
         <Text
           style={[
@@ -929,7 +941,7 @@ const TableViewLevels = ({
           {title}
         </Text>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-          <Text>📄 {data.length}</Text>
+          <Text style={{color: cTableTitleText}}>📄 {data.length}</Text>
         </View>
       </View>
       {/* Таблиця */}
@@ -940,7 +952,11 @@ const TableViewLevels = ({
           contentContainerStyle={{flexGrow: 1}}>
           <View style={{flex: 1}}>
             {/* Шапка таблиці */}
-            <View style={styles.tableHeadRow}>
+            <View
+              style={[
+                styles.tableHeadRow,
+                {backgroundColor: cHeaderBg, borderColor: cBorder},
+              ]}>
               {(() => {
                 const allIds = data.map(d => d.id);
                 const selectedCount = allIds.filter(id =>
@@ -994,6 +1010,7 @@ const TableViewLevels = ({
                       width: columnWidths[col.accessor] || col.width,
                       position: 'relative',
                       overflow: 'visible',
+                      borderColor: cBorder,
                     },
                   ]}>
                   <View style={[styles.headerTextContainer, col.styleHeadCell]}>
@@ -1020,7 +1037,7 @@ const TableViewLevels = ({
                       top: 0,
                       bottom: 0,
                       zIndex: 2,
-                      backgroundColor: 'rgba(0,0,255,0.07)',
+                      backgroundColor: cBorder + '33',
                       justifyContent: 'center',
                       alignItems: 'flex-end',
                       borderRadius: 8,
@@ -1059,9 +1076,9 @@ const TableViewLevels = ({
       {/* FAB кнопка */}
       {!showPlayer && (
         <TouchableOpacity
-          style={styles.fab}
+          style={[styles.fab, {backgroundColor: cBtnBg}]}
           onPress={() => setFabMenuVisible(true)}>
-          <MaterialIcons name="menu" color="#fff" size={26} />
+          <MaterialIcons name="menu" color={cBtnText} size={26} />
         </TouchableOpacity>
       )}
       {/* Bottom Sheet меню */}
@@ -1071,11 +1088,11 @@ const TableViewLevels = ({
         animationType="slide"
         onRequestClose={() => setFabMenuVisible(false)}>
         <Pressable
-          style={styles.fabOverlay}
+          style={[styles.fabOverlay, {backgroundColor: cOverlay}]}
           onPress={() => setFabMenuVisible(false)}>
           <View style={[styles.fabSheet, {backgroundColor: cModalBg}]}>
             {/* Заголовок */}
-            <View style={styles.fabSheetHeader}>
+            <View style={[styles.fabSheetHeader, {borderColor: cBorder}]}>
               <Text style={[styles.fabSheetTitle, {color: cModalOn}]}>
                 {hasSelectedRows ? `✔ ${selectedRows.length} вибрано` : 'Дії'}
               </Text>
@@ -1131,7 +1148,7 @@ const TableViewLevels = ({
               <View style={styles.fabGroup}>
                 {onDelete && (
                   <TouchableOpacity
-                    style={[styles.fabItem, {backgroundColor: cBtnBg}]}
+                    style={[styles.fabItem, {backgroundColor: cErrorBg}]}
                     onPress={() => {
                       setFabMenuVisible(false);
                       onDelete(selectedRows);
@@ -1139,8 +1156,8 @@ const TableViewLevels = ({
                       setSelectedRowsData([]);
                       setSelectedRowData(null);
                     }}>
-                    <AntDesign name="delete" color={'#e53935'} size={22} />
-                    <Text style={[styles.fabItemText, {color: '#e53935'}]}>
+                    <AntDesign name="delete" color={cError} size={22} />
+                    <Text style={[styles.fabItemText, {color: cError}]}>
                       Видалити
                     </Text>
                   </TouchableOpacity>
@@ -1264,10 +1281,10 @@ const TableViewLevels = ({
         animationType="slide"
         onRequestClose={() => setSectionPicker({visible: false})}>
         <Pressable
-          style={styles.fabOverlay}
+          style={[styles.fabOverlay, {backgroundColor: cOverlay}]}
           onPress={() => setSectionPicker({visible: false})}>
           <View style={[styles.fabSheet, {backgroundColor: cModalBg}]}>
-            <View style={styles.fabSheetHeader}>
+            <View style={[styles.fabSheetHeader, {borderColor: cBorder}]}>
               <Text style={[styles.fabSheetTitle, {color: cModalOn}]}>
                 В яку секцію додати тему?
               </Text>
@@ -1309,7 +1326,7 @@ const TableViewLevels = ({
         {/* Прозорий overlay — не затемнює екран */}
         <View style={styles.moveModeOverlay}>
           <View style={[styles.fabSheet, {backgroundColor: cModalBg}]}>
-            <View style={styles.fabSheetHeader}>
+            <View style={[styles.fabSheetHeader, {borderColor: cBorder}]}>
               <Text style={[styles.fabSheetTitle, {color: cModalOn}]}>
                 Переміщення: {moveInfo?.idx + moveOffset + 1} /{' '}
                 {moveInfo?.total}
@@ -1369,7 +1386,7 @@ const TableViewLevels = ({
         animationType="slide"
         onRequestClose={() => setPreviewModal({visible: false, text: ''})}>
         <TouchableOpacity
-          style={{flex: 1, backgroundColor: 'rgba(0,0,0,0.3)'}}
+          style={{flex: 1, backgroundColor: cOverlay}}
           onPress={() => setPreviewModal({visible: false, text: ''})}
         />
         <View
@@ -1379,7 +1396,7 @@ const TableViewLevels = ({
             left: 0,
             right: 0,
             height: '70%',
-            backgroundColor: 'white',
+            backgroundColor: cModalBg,
             borderTopLeftRadius: 12,
             borderTopRightRadius: 12,
             padding: 16,
@@ -1389,19 +1406,19 @@ const TableViewLevels = ({
               style={{
                 fontSize: 16,
                 lineHeight: 24,
-                color: '#1a73e8',
+                color: cModalOn,
                 fontWeight: 'bold',
               }}>
               {previewModal.text.split('\n')[0]}
             </Text>
-            <Text style={{fontSize: 16, lineHeight: 24}}>
+            <Text style={{fontSize: 16, lineHeight: 24, color: cModalOn}}>
               {previewModal.text.split('\n').slice(1).join('\n')}
             </Text>
           </ScrollView>
           <TouchableOpacity
-            style={[styles.cancelBtn, {marginTop: 12}]}
+            style={[styles.cancelBtn, {marginTop: 12, backgroundColor: cBtnBg}]}
             onPress={() => setPreviewModal({visible: false, text: ''})}>
-            <Text style={styles.cancelText}>Закрити</Text>
+            <Text style={[styles.cancelText, {color: cBtnText}]}>Закрити</Text>
           </TouchableOpacity>
         </View>
       </Modal>
@@ -1411,13 +1428,15 @@ const TableViewLevels = ({
         transparent
         animationType="slide"
         onRequestClose={() => setMenuVisible(false)}>
-        <Pressable style={styles.overlay} onPress={() => setMenuVisible(false)}>
-          <View style={styles.menuContainer}>
+        <Pressable
+          style={[styles.overlay, {backgroundColor: cOverlay}]}
+          onPress={() => setMenuVisible(false)}>
+          <View style={[styles.menuContainer, {backgroundColor: cModalBg}]}>
             <View style={styles.header}>
-              <Text style={styles.headerTitle}>
+              <Text style={[styles.headerTitle, {color: cModalOn}]}>
                 Дії з {selectedItem?.type === 'topic' ? 'темою' : 'секцією'}
               </Text>
-              <Text style={styles.modalSubtitle}>
+              <Text style={[styles.modalSubtitle, {color: cModalOn}]}>
                 {selectedItem?.data
                   ? `${selectedItem.type === 'topic' ? 'Тема' : 'Секція'}: ${
                       selectedItem.data.title
@@ -1430,23 +1449,27 @@ const TableViewLevels = ({
                 <MaterialIcons
                   name="add-circle-outline"
                   size={28}
-                  color="green"
+                  color={cItemOnAct}
                 />
-                <Text style={styles.btnText}>Додати</Text>
+                <Text style={[styles.btnText, {color: cModalOn}]}>Додати</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={handleEdit}>
-                <MaterialIcons name="edit" size={28} color="orange" />
-                <Text style={styles.btnText}>Редагувати</Text>
+                <MaterialIcons name="edit" size={28} color={cItemOnAct} />
+                <Text style={[styles.btnText, {color: cModalOn}]}>
+                  Редагувати
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={handleDelete}>
-                <MaterialIcons name="delete-outline" size={28} color="red" />
-                <Text style={[styles.btnText, {color: 'red'}]}>Видалити</Text>
+                <MaterialIcons name="delete-outline" size={28} color={cError} />
+                <Text style={[styles.btnText, {color: cError}]}>Видалити</Text>
               </TouchableOpacity>
             </View>
             <TouchableOpacity
-              style={styles.cancelBtn}
+              style={[styles.cancelBtn, {backgroundColor: cBtnBg}]}
               onPress={() => setMenuVisible(false)}>
-              <Text style={styles.cancelText}>Скасувати</Text>
+              <Text style={[styles.cancelText, {color: cBtnText}]}>
+                Скасувати
+              </Text>
             </TouchableOpacity>
           </View>
         </Pressable>
@@ -1460,6 +1483,11 @@ const TableViewLevels = ({
           setColumnWidths(curr => ({...curr, [resizePanel.column]: w}))
         }
         onClose={() => setResizePanel({open: false, column: null})}
+        cBg={cModalBg}
+        cOn={cModalOn}
+        cBorder={cBorder}
+        cBtnBg={cBtnBg}
+        cBtnOn={cBtnText}
       />
     </View>
   );
@@ -1538,9 +1566,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 200,
-    backgroundColor: '#fff',
     borderTopWidth: 1,
-    borderColor: '#ccc',
     padding: 10,
     elevation: 10,
     shadowColor: '#000',
@@ -1569,24 +1595,30 @@ const styles = StyleSheet.create({
   resBtn: {
     padding: 10,
     marginHorizontal: 2,
-    backgroundColor: '#f4f4f4',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#ddd',
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.3)',
     justifyContent: 'flex-end',
   },
   menuContainer: {
-    backgroundColor: 'white',
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     paddingTop: 16,
     paddingBottom: 24,
     paddingHorizontal: 20,
     elevation: 8,
+  },
+  modalSubtitle: {
+    fontSize: 14,
+    marginTop: 4,
+    opacity: 0.7,
+  },
+  cancelBtn: {
+    marginTop: 8,
+    paddingVertical: 12,
+    borderRadius: 8,
   },
   header: {
     marginBottom: 16,
@@ -1596,11 +1628,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
   },
-  modalSubtitle: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 4,
-  },
+
   buttonRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
@@ -1610,12 +1638,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
   },
-  cancelBtn: {
-    marginTop: 8,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: '#eee',
-  },
+
   cancelText: {
     fontSize: 16,
     textAlign: 'center',
@@ -1627,7 +1650,6 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#1565C0',
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 6,
@@ -1639,7 +1661,6 @@ const styles = StyleSheet.create({
   },
   fabOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'flex-end',
   },
   fabSheet: {
@@ -1681,6 +1702,5 @@ const styles = StyleSheet.create({
   moveModeOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    // backgroundColor: 'rgba(0,0,0,0.4)' — НЕ МАЄ БУТИ!
   },
 });

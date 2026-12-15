@@ -7,7 +7,7 @@ const NoteRecorderHelp = ({pcOn, indexScheme}) => (
     pcOn={pcOn}
     indexScheme={indexScheme}
     title="Голосові нотатки"
-    intro="**Диктування нотаток голосом, згрупованих по темах і днях.**"
+    intro="**Диктування нотаток голосом, і запис з групованям по темах і днях.**"
     sections={[
       {
         icon: 'puzzle-outline',

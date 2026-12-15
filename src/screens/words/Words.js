@@ -32,7 +32,7 @@ import changeNavigationBarColor from 'react-native-navigation-bar-color'; //зм
 //
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+// import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import {
   GestureHandlerRootView,
@@ -999,7 +999,7 @@ const Words = () => {
               </Text>
 
               <WordsHelp pcOn={cModalOn} iconColor={cPageOn} iconBg={cPageBg} />
-      
+
             </View>
           )}
           {/* Body of the page */}

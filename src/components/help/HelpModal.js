@@ -38,8 +38,9 @@ import {
 import AntDesign from 'react-native-vector-icons/AntDesign';
 import Entypo from 'react-native-vector-icons/Entypo';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import {ThemeContext} from '../../context/ThemeContext';
 
-import {ThemeContext} from '@/context/ThemeContext';
+
 
 // Розбір **жирного** в тексті
 const RichText = ({text, style, boldStyle}) => {
@@ -72,7 +73,7 @@ const HelpModal = ({
   const [visible, setVisible] = useState(false);
   const [expanded, setExpanded] = useState({0: true}); // перший розділ розкритий
 
-  const {sizes, getColorScheme} = useContext(ThemeContext);
+const {sizes, colors, getColorScheme} = useContext(ThemeContext);
   const scheme = getColorScheme(indexScheme);
   const cModalOn = scheme.modalOn;
   const cModalBg = scheme.modalBg;
@@ -87,6 +88,7 @@ const HelpModal = ({
   const cBtnBg = scheme.buttonBg;
   const cBtnBorder = scheme.buttonBorder;
   const cBtnText = scheme.buttonOn;
+  const cEclipBg = colors.eclipBg;
   const iconSize = sizes.sIcon;
 
   const open = () => {
@@ -105,7 +107,10 @@ const HelpModal = ({
         transparent={true}
         visible={visible}
         onRequestClose={close}>
-        <TouchableOpacity style={styles.overlay} onPress={close} />
+        <TouchableOpacity
+          style={[styles.overlay, {backgroundColor: cEclipBg}]}
+          onPress={close}
+        />
 
         <View
           style={[
@@ -245,7 +250,6 @@ export default HelpModal;
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.3)',
   },
   modalView: {
     width: '94%',

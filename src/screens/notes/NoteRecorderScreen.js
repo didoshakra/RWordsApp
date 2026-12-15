@@ -25,6 +25,7 @@ import {
   ToastAndroid,
   useColorScheme,
   BackHandler,
+  Switch,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation, useRoute} from '@react-navigation/native';
@@ -79,7 +80,7 @@ const NoteRecorderScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const insets = useSafeAreaInsets();
-  // NoteRecorderScreen.js
+  //   Кольори
   const {colors, isDarkMode, getColorScheme} = useContext(ThemeContext);
   const scheme = getColorScheme(0);
 
@@ -89,15 +90,21 @@ const NoteRecorderScreen = () => {
   const cCardBorder = scheme.cardBorder;
   const cOutputBg = scheme.inputBg;
   const cOutputBorder = scheme.inputBorder;
+  const cTitleOn = scheme.titleOn;
+  const cНeaderOn = scheme.header1On;
   const cPageOn = scheme.pageOn;
   const cLoadText = scheme.cardOn;
 
-  const cAccentBg = scheme.accentBg;
-  const cMicIconOn = scheme.buttonOn;
+  //   const cAccentBg = scheme.accentBg;
+  //   const cMicIconOn = scheme.buttonOn;
   const cActiveBg = scheme.activeBg;
   const cBorder = scheme.border;
+  //кольори мікрофона
+  const cIconBg = scheme.iconBg;
+  const cIconOn = scheme.iconOn;
+  const cIconBgAct = scheme.iconBgAct;
+  const cIconOnAct = scheme.iconOnAct;
 
-  const cErrorBg = colors.errorBG;
   const cErrorOn = colors.errorOn;
 
   const incomingThemeId = route?.params?.themeId ?? null;
@@ -578,12 +585,13 @@ const NoteRecorderScreen = () => {
             <Ionicons name="arrow-back" size={22} color={cPageOn} />
           </TouchableOpacity>
 
-          <Text style={[styles.headerTitle, {color: cPageOn}]}>Записник</Text>
+          <Text style={[styles.headerTitle, {color: cTitleOn}]}>Записник</Text>
 
           <NoteRecorderHelp pcOn={cPageOn} />
         </View>
         {/* ── Шапка ── */}
         <View style={styles.langRow}>
+          <Text style={[styles.headerTitle, {color: cНeaderOn}]}>Тема:</Text>
           <TouchableOpacity
             style={styles.headerTitleTouchable}
             disabled={isAwaitingTheme}
@@ -604,31 +612,38 @@ const NoteRecorderScreen = () => {
               styles.settingsModal,
               {backgroundColor: cCardContainer, borderColor: cCardBorder},
             ]}>
-            <Text style={[styles.settingsTitle, {color: cPageOn}]}>
+            <Text style={[styles.settingsTitle, {color: cНeaderOn}]}>
               Налаштування
             </Text>
 
             <View style={styles.settingRow}>
               <MaterialIcons
-                name="flash-auto"
+                name={autoRecognize ? 'flash-auto' : 'flash-off'}
                 size={22}
-                color={autoRecognize ? cAccentBg : cLoadText}
+                color={autoRecognize ? cIconOnAct : cIconOn}
               />
               <Text style={[styles.settingRowLabel, {color: cPageOn}]}>
                 Авто-розпізнавання
               </Text>
-              <TouchableOpacity
+              {/* <TouchableOpacity
                 onPress={() => {
                   const next = !autoRecognize;
                   setAutoRecognize(next);
                   saveSetting(KEY_AUTO_RECOGNIZE, next);
                 }}>
                 <Ionicons
-                  name={autoRecognize ? 'toggle' : 'toggle-outline'}
+                  name={autoRecognize ? 'Toggle-off-solid' : 'Toggle-on-solid'}
                   size={28}
-                  color={autoRecognize ? cAccentBg : cLoadText}
+                  color={autoRecognize ? cIconOnAct : cIconOn}
                 />
-              </TouchableOpacity>
+              </TouchableOpacity> */}
+              <Switch
+                value={autoRecognize}
+                onValueChange={v => {
+                  setAutoRecognize(v);
+                  saveSetting(KEY_AUTO_RECOGNIZE, v);
+                }}
+              />
             </View>
 
             {autoRecognize && (
@@ -739,28 +754,28 @@ const NoteRecorderScreen = () => {
         <View style={styles.startedContainer}>
           {/* ── Рядок мікрофона ── */}
           <View style={styles.micSmallRow}>
+            // кнопка авто-розпізнавання
             <TouchableOpacity
               onPress={() => {
                 const next = !autoRecognize;
                 setAutoRecognize(next);
                 saveSetting(KEY_AUTO_RECOGNIZE, next);
               }}
-              style={styles.micRowSideIcon}
               accessibilityLabel="Авто-розпізнавання">
               <MaterialIcons
-                name="flash-auto"
+                name={autoRecognize ? 'flash-auto' : 'flash-off'}
                 size={22}
-                color={autoRecognize ? 'cAccentBg' : cLoadText}
+                color={autoRecognize ? cIconOnAct : cIconOn}
               />
             </TouchableOpacity>
-
+            {/* блок мікрофона */}
             <Animated.View
               style={[
                 styles.pulseSmall,
                 {
-                  backgroundColor: cErrorBg,
+                  backgroundColor: cIconBgAct,
                   transform: [{scale: pulseAnim}],
-                  opacity: isRecording ? 0.35 : 0,
+                  opacity: isRecording ? 0.65 : 0,
                 },
               ]}
             />
@@ -769,7 +784,7 @@ const NoteRecorderScreen = () => {
               onPress={onMicPress}
               style={[
                 styles.micButtonSmall,
-                {backgroundColor: isRecording ? cErrorBg : cAccentBg},
+                {backgroundColor: isRecording ? cIconBgAct : cIconBg},
               ]}
               accessibilityLabel={
                 isRecording ? 'Зупинити запис' : 'Записати голос'
@@ -777,17 +792,15 @@ const NoteRecorderScreen = () => {
               <FontAwesome
                 name={isRecording ? 'microphone' : 'microphone-slash'}
                 size={20}
-                color={isRecording ? cErrorOn : cMicIconOn}
+                color={isRecording ? cIconOnAct : cIconOn}
               />
             </TouchableOpacity>
-            {/* Невидимий "двійник" лівої іконки — та сама розмітка, той самий розмір,
-      просто opacity: 0. Це і є секрет чіткого центрування без реального
-      правого елемента. */}
-            <View
-              style={[styles.micRowSideIcon, styles.ghostIcon]}
-              pointerEvents="none">
-              <MaterialIcons name="flash-auto" size={22} color="transparent" />
-            </View>
+            <TouchableOpacity
+              style={styles.micRowSideIcon}
+              onPress={() => setShowSettings(true)}
+              accessibilityLabel="Налаштування авторозпізнавання">
+              <MaterialIcons name="settings" size={22} color={cIconOn} />
+            </TouchableOpacity>
           </View>
 
           {isBusy && (
@@ -1011,23 +1024,47 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   startedContainer: {flex: 1, paddingHorizontal: 10},
+  // NoteRecorderScreen.js
   micSmallRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     height: 70,
-    gap: 24,
+    gap: 32,
   },
-  pulseSmall: {position: 'absolute', width: 72, height: 72, borderRadius: 28},
+
+  micRowSideIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pulseSmall: {
+    position: 'absolute',
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+  },
   micButtonSmall: {
     width: 56,
     height: 56,
-    borderRadius: 36,
+    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: {width: 0, height: 3},
+    shadowOpacity: 0.3,
+    shadowRadius: 5,
+    elevation: 6,
   },
+
   ghostIcon: {
     opacity: 0,
+  },
+  micRowSideIcon: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(128,128,128,0.15)',
   },
   busyRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
   busyText: {fontSize: 12},
