@@ -31,11 +31,12 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation, useRoute} from '@react-navigation/native';
 import {useFocusEffect} from '@react-navigation/native';
 import FontAwesome from 'react-native-vector-icons/FontAwesome';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import {PERMISSIONS, request, check, RESULTS} from 'react-native-permissions';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import Lucide from 'react-native-vector-icons/Lucide';
 import NoteRecorderHelp from './NoteRecorderHelp';
 import {ThemeContext} from '@/context/ThemeContext';
 
@@ -113,6 +114,8 @@ const NoteRecorderScreen = () => {
     incomingThemeId ? SESSION.ADDING_NOTES : SESSION.AWAITING_THEME,
   );
   const [themeId, setThemeId] = useState(incomingThemeId);
+  const themeIdRef = useRef(incomingThemeId);
+  const sectionIdRef = useRef(null);
   const [themeName, setThemeName] = useState('');
   const [sectionId, setSectionId] = useState(null);
   const [themesToday, setThemesToday] = useState([]);
@@ -189,21 +192,21 @@ const NoteRecorderScreen = () => {
 
   // ── Якщо прийшли БЕЗ themeId — шукаємо секцію сьогодні й останню тему ──
   useEffect(() => {
-    if (incomingThemeId) return;
     (async () => {
       try {
         const secId = await getOrCreateTodaySection();
+        sectionIdRef.current = secId;
         setSectionId(secId);
+        if (incomingThemeId) return;
         const latest = await getLatestThemeBySection(secId);
         if (latest) {
+          themeIdRef.current = latest.id;
           setThemeId(latest.id);
           setThemeName(latest.name);
           const existing = await getNotesByTheme(latest.id);
           setNotesList(existing);
           setSession(SESSION.ADDING_NOTES);
         }
-        // Якщо тем на сьогодні нема — лишаємось у SESSION.AWAITING_THEME
-        // (початковий стан вже такий за замовчуванням)
       } catch (e) {
         Alert.alert('Помилка завантаження теми', e.message);
       }
@@ -357,18 +360,6 @@ const NoteRecorderScreen = () => {
     }
     setStage(STAGE.IDLE);
 
-    if (isAwaitingTheme) {
-      // Перший запис сесії (визначення теми) — тиша: нічого не пишемо
-      // в поле вводу (щоб не заважати ручному введенню), просто повідомляємо
-      // коротким тостом. Юзер сам тисне мікрофон ще раз.
-      setDraftText('');
-      ToastAndroid.show('Ви нічого не сказали', ToastAndroid.SHORT);
-      return;
-    }
-
-    // Режим додавання пунктів: тиша тут означає, що юзер закінчив
-    // диктувати. Тихо зупиняємо авто-цикл, нічого зайвого не показуємо —
-    // всі попередні пункти вже збережені й видні в списку.
     isAutoLoopActive.current = false;
     setDraftText('');
     ToastAndroid.show('Ви нічого не сказали', ToastAndroid.SHORT);
@@ -391,18 +382,11 @@ const NoteRecorderScreen = () => {
       setDraftText(text);
       setStage(STAGE.RESULT);
 
-      if (
-        isAutoLoopActive.current &&
-        text?.trim() &&
-        session === SESSION.ADDING_NOTES
-      ) {
-        // Авторежим: пункт (не тема) зберігається одразу, мікрофон сам
-        // продовжує слухати наступну фразу.
+      if (isAutoLoopActive.current && text?.trim()) {
+        // Авторежим: фраза зберігається одразу (тема створиться сама, якщо її нема)
         await persistNote(text);
-        if (isAutoLoopActive.current) startRecording(); // перевіряємо ще раз — міг вимкнути поки зберігали
+        if (isAutoLoopActive.current) startRecording();
       }
-      // Якщо чекаємо тему — лишаємо текст редагованим, користувач
-      // підтверджує кнопкою "Це тема" (навіть в авторежимі).
     } catch (e) {
       Alert.alert('Помилка розпізнавання', e.message);
       setStage(STAGE.IDLE);
@@ -441,9 +425,11 @@ const NoteRecorderScreen = () => {
 
   // ── Вибір іншої теми за сьогодні ──
   const openThemePicker = async () => {
-    if (!sectionId) return;
     try {
-      const list = await getThemesBySection(sectionId);
+      const secId = sectionIdRef.current ?? (await getOrCreateTodaySection());
+      sectionIdRef.current = secId;
+      setSectionId(secId);
+      const list = await getThemesBySection(secId);
       setThemesToday(list);
       setShowThemePicker(true);
     } catch (e) {
@@ -453,6 +439,7 @@ const NoteRecorderScreen = () => {
 
   const selectTheme = async theme => {
     try {
+      themeIdRef.current = theme.id;
       setThemeId(theme.id);
       setThemeName(theme.name);
       const existing = await getNotesByTheme(theme.id);
@@ -467,6 +454,7 @@ const NoteRecorderScreen = () => {
   };
 
   const startNewThemeFromPicker = () => {
+    themeIdRef.current = null;
     setThemeId(null);
     setThemeName('');
     setNotesList([]);
@@ -476,39 +464,44 @@ const NoteRecorderScreen = () => {
     setShowThemePicker(false);
   };
 
-  // ── Підтвердження теми (перший запис сесії) ──
-  const confirmTheme = async () => {
-    const name = draftText.trim();
-    if (!name) return;
-    try {
-      const sectionId = await getOrCreateTodaySection();
-      const newThemeId = await createNoteTheme(sectionId, name);
-      setSectionId(sectionId);
-      setThemeId(newThemeId);
-      setThemeName(name);
-      setSession(SESSION.ADDING_NOTES);
-      setDraftText('');
-      setStage(STAGE.IDLE);
+  // Назва автотеми: «17.12 14:30 перші слова»
+  const makeAutoThemeName = text => {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const stamp = `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(
+      d.getHours(),
+    )}:${pad(d.getMinutes())}`;
+    const words = text.trim().split(/\s+/).slice(0, 5).join(' ');
+    return `${stamp} ${words}`;
+  };
 
-      // Тема підтверджена — одразу вмикаємо мікрофон для вводу пунктів,
-      // ніби юзер сам натиснув кнопку. Авто-цикл активний, якщо ввімкнено
-      // авто-розпізнавання (як і при звичайному onMicPress).
-      isAutoLoopActive.current = autoRecognizeRef.current;
-      startRecording();
-    } catch (e) {
-      Alert.alert('Помилка створення теми', e.message);
-    }
+  // Якщо теми ще нема, створює її з першої фрази. Читає refs, тому
+  // працює і в авто-циклі, де state у замиканні застарілий.
+  const ensureTheme = async text => {
+    if (themeIdRef.current) return themeIdRef.current;
+    const secId = sectionIdRef.current ?? (await getOrCreateTodaySection());
+    const name = makeAutoThemeName(text);
+    const newId = await createNoteTheme(secId, name);
+    sectionIdRef.current = secId;
+    themeIdRef.current = newId;
+    setSectionId(secId);
+    setThemeId(newId);
+    setThemeName(name);
+    setNotesList([]);
+    setSession(SESSION.ADDING_NOTES);
+    return newId;
   };
 
   // ── Збереження пункту в таблицю notes ──
   const persistNote = async text => {
     const clean = text.trim();
-    if (!clean || !themeId) return;
+    if (!clean) return;
     try {
-      const id = await addNote(themeId, clean);
+      const tid = await ensureTheme(clean);
+      const id = await addNote(tid, clean);
       setNotesList(prev => [
         ...prev,
-        {id, theme_id: themeId, text: clean, created_at: Date.now() / 1000},
+        {id, theme_id: tid, text: clean, created_at: Date.now() / 1000},
       ]);
       setDraftText('');
       ToastAndroid.show('Додано ✓', ToastAndroid.SHORT);
@@ -554,9 +547,6 @@ const NoteRecorderScreen = () => {
     }
   };
 
-  const showThemeConfirmBtn =
-    isAwaitingTheme && !isRecording && !isBusy && draftText.trim() !== '';
-
   const showManualAddBtn =
     !isAwaitingTheme && !isRecording && !isBusy && draftText.trim() !== '';
 
@@ -587,20 +577,26 @@ const NoteRecorderScreen = () => {
 
           <Text style={[styles.headerTitle, {color: cTitleOn}]}>Записник</Text>
 
-          <NoteRecorderHelp pcOn={cPageOn} />
+          <View style={styles.headerRightGroup}>
+            <TouchableOpacity
+              onPress={() => setShowSettings(true)}
+              accessibilityLabel="Налаштування авторозпізнавання">
+              <MaterialIcons name="settings" size={22} color={cPageOn} />
+            </TouchableOpacity>
+            <NoteRecorderHelp pcOn={cPageOn} />
+          </View>
         </View>
         {/* ── Шапка ── */}
         <View style={styles.langRow}>
           <Text style={[styles.headerTitle, {color: cНeaderOn}]}>Тема:</Text>
           <TouchableOpacity
             style={styles.headerTitleTouchable}
-            disabled={isAwaitingTheme}
             onPress={openThemePicker}
             accessibilityLabel="Обрати іншу тему">
             <Text
               style={[styles.headerTitle, {color: cPageOn}]}
               numberOfLines={1}>
-              {isAwaitingTheme ? 'Нова тема...' : themeName}
+              {isAwaitingTheme ? 'Нова тема (створиться сама)' : themeName}
             </Text>
           </TouchableOpacity>
         </View>
@@ -617,26 +613,19 @@ const NoteRecorderScreen = () => {
             </Text>
 
             <View style={styles.settingRow}>
-              <MaterialIcons
-                name={autoRecognize ? 'flash-auto' : 'flash-off'}
+              <Lucide
+                name={autoRecognize ? 'timer' : 'timer-off'}
                 size={22}
                 color={autoRecognize ? cIconOnAct : cIconOn}
               />
+              {/* <MaterialIcons
+                name={autoRecognize ? 'flash-auto' : 'flash-off'}
+                size={22}
+                color={autoRecognize ? cIconOnAct : cIconOn}
+              /> */}
               <Text style={[styles.settingRowLabel, {color: cPageOn}]}>
                 Авто-розпізнавання
               </Text>
-              {/* <TouchableOpacity
-                onPress={() => {
-                  const next = !autoRecognize;
-                  setAutoRecognize(next);
-                  saveSetting(KEY_AUTO_RECOGNIZE, next);
-                }}>
-                <Ionicons
-                  name={autoRecognize ? 'Toggle-off-solid' : 'Toggle-on-solid'}
-                  size={28}
-                  color={autoRecognize ? cIconOnAct : cIconOn}
-                />
-              </TouchableOpacity> */}
               <Switch
                 value={autoRecognize}
                 onValueChange={v => {
@@ -675,7 +664,7 @@ const NoteRecorderScreen = () => {
                     style={[
                       styles.pauseBtn,
                       {borderColor: cBorder},
-                      {opacity: pauseDuration <= PAUSE_MIN ? 0.3 : 1},
+                      {opacity: pauseDuration >= PAUSE_MAX ? 0.3 : 1},
                     ]}
                     disabled={pauseDuration >= PAUSE_MAX}
                     onPress={() => {
@@ -754,7 +743,7 @@ const NoteRecorderScreen = () => {
         <View style={styles.startedContainer}>
           {/* ── Рядок мікрофона ── */}
           <View style={styles.micSmallRow}>
-            // кнопка авто-розпізнавання
+            {/* // кнопка авто-розпізнавання */}
             <TouchableOpacity
               onPress={() => {
                 const next = !autoRecognize;
@@ -764,6 +753,7 @@ const NoteRecorderScreen = () => {
               accessibilityLabel="Авто-розпізнавання">
               <MaterialIcons
                 name={autoRecognize ? 'flash-auto' : 'flash-off'}
+                // timer / timer-off
                 size={22}
                 color={autoRecognize ? cIconOnAct : cIconOn}
               />
@@ -797,12 +787,15 @@ const NoteRecorderScreen = () => {
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.micRowSideIcon}
-              onPress={() => setShowSettings(true)}
-              accessibilityLabel="Налаштування авторозпізнавання">
-              <MaterialIcons name="settings" size={22} color={cIconOn} />
+              onPress={() => navigation.navigate('NotesListLevels')}
+              accessibilityLabel="Список нотаток">
+              <MaterialIcons
+                name="format-list-bulleted"
+                size={22}
+                color={cIconOn}
+              />
             </TouchableOpacity>
           </View>
-
           {isBusy && (
             <View style={styles.busyRowCentered}>
               <ActivityIndicator size="small" color={cLoadText} />
@@ -811,7 +804,6 @@ const NoteRecorderScreen = () => {
               </Text>
             </View>
           )}
-
           {/* ── Поле чернетки (тема або новий пункт) ── */}
           <View
             style={[
@@ -819,7 +811,9 @@ const NoteRecorderScreen = () => {
               {backgroundColor: cOutputBg, borderColor: cOutputBorder},
             ]}>
             <Text style={[styles.cardLabel, {color: cLoadText}]}>
-              {isAwaitingTheme ? 'Тема (підтвердіть)' : 'Новий пункт'}
+              {isAwaitingTheme
+                ? 'Новий пункт (тема створиться сама)'
+                : 'Новий пункт'}
             </Text>
             <TextInput
               style={[styles.draftText, {color: cPageOn}]}
@@ -827,45 +821,12 @@ const NoteRecorderScreen = () => {
               onChangeText={setDraftText}
               multiline
               editable={!isBusy && !isRecording}
-              placeholder={
-                isRecording
-                  ? 'Слухаю...'
-                  : isAwaitingTheme
-                  ? 'Скажіть або введіть назву теми...'
-                  : 'Скажіть або введіть пункт...'
-              }
+              placeholder={'Скажіть або введіть пункт...'}
               placeholderTextColor={cLoadText}
             />
           </View>
-
-          {showThemeConfirmBtn && (
-            <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                styles.confirmBtn,
-                {backgroundColor: cActiveBg, borderColor: cOutputBorder},
-              ]}
-              onPress={confirmTheme}>
-              <Text style={[styles.actionBtnText, {color: cPageOn}]}>
-                Це тема
-              </Text>
-            </TouchableOpacity>
-          )}
-
-          {showManualAddBtn && (
-            <TouchableOpacity
-              style={[
-                styles.actionBtn,
-                styles.confirmBtn,
-                {backgroundColor: cActiveBg, borderColor: cOutputBorder},
-              ]}
-              onPress={onManualAdd}>
-              <Text style={[styles.actionBtnText, {color: cPageOn}]}>
-                Додати
-              </Text>
-            </TouchableOpacity>
-          )}
-
+          const showManualAddBtn = !isRecording && !isBusy && draftText.trim()
+          !== '';
           {/* ── Живий список пунктів ── */}
           {!isAwaitingTheme && (
             <ScrollView
