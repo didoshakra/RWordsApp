@@ -49,17 +49,26 @@ const WordsPlayerPanel = ({
   const flexDir = width > height ? 'row' : 'column';
   const current = wordData[wordIndex];
 
-  const panGesture = Gesture.Pan()
+  // Картки: лише горизонтально (слова); вертикаль лишається для прокрутки
+  const wordsPan = Gesture.Pan()
     .runOnJS(true)
+    .activeOffsetX([-40, 40])
+    .failOffsetY([-20, 20])
     .onEnd(e => {
-      const {translationX, translationY} = e;
-      if (Math.abs(translationX) > Math.abs(translationY)) {
-        if (translationX > SWIPE_THRESHOLD) onCommand('back');
-        else if (translationX < -SWIPE_THRESHOLD) onCommand('next');
-      } else {
-        if (translationY < -SWIPE_THRESHOLD) onCommand('next_topic');
-        else if (translationY > SWIPE_THRESHOLD) onCommand('prev_topic');
-      }
+      const {translationX: dx, translationY: dy} = e;
+      // свайп лише якщо рух переважно горизонтальний
+      if (Math.abs(dx) < Math.abs(dy) * 2) return;
+      if (dx > SWIPE_THRESHOLD) onCommand('back');
+      else if (dx < -SWIPE_THRESHOLD) onCommand('next');
+    });
+
+  // Рядки «Група / Тема»: горизонтально (теми)
+  const topicPan = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX([-25, 25])
+    .onEnd(e => {
+      if (e.translationX > SWIPE_THRESHOLD) onCommand('prev_topic');
+      else if (e.translationX < -SWIPE_THRESHOLD) onCommand('next_topic');
     });
 
   const hintStyle = [styles.hint, {color: cPageOn}];
@@ -70,12 +79,21 @@ const WordsPlayerPanel = ({
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.topic, {color: cPageOn}]} numberOfLines={1}>
-        Тема: {capitalize(current?.topic_name || '')}
-      </Text>
-      <Text style={hintStyle}>⌄ свайп — попередня тема ⌄</Text>
+      <GestureDetector gesture={topicPan}>
+        <View style={styles.topicBox}>
+          {current?.section_name ? (
+            <Text style={[styles.topic, {color: cPageOn}]} numberOfLines={1}>
+              Група: {capitalize(current.section_name)}
+            </Text>
+          ) : null}
+          <Text style={[styles.topic, {color: cPageOn}]} numberOfLines={1}>
+            Тема: {capitalize(current?.topic_name || '')}
+          </Text>
+          <Text style={hintStyle}>◀ свайп по темі — тема ▶</Text>
+        </View>
+      </GestureDetector>
 
-      <GestureDetector gesture={panGesture}>
+      <GestureDetector gesture={wordsPan}>
         <View style={[styles.cards, {flexDirection: flexDir}]}>
           <WordsPlayer
             wordData={wordData}
@@ -97,7 +115,11 @@ const WordsPlayerPanel = ({
         </View>
       </GestureDetector>
 
-      <Text style={hintStyle}>⌃ свайп — наступна тема ⌃</Text>
+      <GestureDetector gesture={wordsPan}>
+        <View style={styles.wordHintBox}>
+          <Text style={hintStyle}>◀ свайп по словах — слово ▶</Text>
+        </View>
+      </GestureDetector>
 
       <View style={styles.btnRow}>
         <TouchableOpacity
@@ -131,6 +153,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '400',
   },
+  topicBox: {paddingVertical: 4},
   hint: {
     textAlign: 'center',
     fontSize: 11,
@@ -164,4 +187,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Poppins-Medium',
   },
+  wordHintBox: {paddingVertical: 6},
 });

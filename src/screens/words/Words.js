@@ -34,11 +34,7 @@ import FontAwesome from 'react-native-vector-icons/FontAwesome';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 // import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import {
-  GestureHandlerRootView,
-  GestureDetector,
-  Gesture,
-} from 'react-native-gesture-handler';
+import {GestureHandlerRootView} from 'react-native-gesture-handler';
 
 // import RTopBar from '@/components/main/RTopBar';
 // import RBotBar from '@/components/main/RBotBar';
@@ -52,7 +48,8 @@ import VoskCommandsModal from '@/vosk/VoskCommandsModal';
 import ListenWordsSettingsModal from '@/components/settings/listen_words/ListenWordsSettingsModal';
 import {openDatabase} from '@/db/dbConfig';
 import WordsHelp from './WordsHelp';
-import WordsPlayer from './WordsPlayer';
+import WordsPlayerPanel from './WordsPlayerPanel';
+import {useWordPlayer} from '@/hooks/useWordPlayer';
 import WordsMenu from './WordsMenu';
 
 // Tts.setDefaultRate(0.4); //Темп мовлення(по замовчуванню 0.5)
@@ -76,20 +73,9 @@ const Words = () => {
   const navigation = useNavigation();
   const [untranslatedCount, setUntranslatedCount] = useState(0); //Кількість не перекладених слів
   const [wordData, setWordData] = useState([]); //Для переміщення по списку
-  const [wordIndex, setWordIndex] = useState(0);
-  const [showTranslation, setShowTranslation] = useState(false); //Для показу перекладу з затримкою після того як відтворився оригінальний текст
-  const [isStarted, setIsStarted] = useState(false);
-  const [isRunning, setIsRunning] = useState(false);
-  const [repeatTrigger, setRepeatTrigger] = useState(0); //Треба додати примусовий тригер repeat:
 
   // ⛔ Було useState — стало useRef, бо значення не впливає на рендеринг
   const isVoiceCommandRef = useRef(''); //Для засвітки яка команда була визначеня
-  const timerRef = useRef(null);
-  //
-  const wordStartTimeRef = useRef(null); //для визначення куди відносити 'знаю/не знаю'
-  //   const [isKnownEffect, setIsKnownEffect] = useState(2); //локальний стан для ефекту "я знаю"
-  const lastKnowRef = useRef(false); //Функція визначення попереднє чи текучий слово
-  const lastKnowTimerRef = useRef(null); //Для скидання значення lastKnowRef у false
   const [modalVisible, setModalVisible] = useState(false); //Вікно голосових команд
   //
   const [isSettingsModal, setIsSettingsModal] = useState(false);
@@ -99,54 +85,6 @@ const Words = () => {
   const handleExit = () => {
     navigation.goBack();
   };
-
-  // ===== ЖЕСТИ =====
-  const SWIPE_THRESHOLD = 50;
-
-  const panGesture = Gesture.Pan()
-    .runOnJS(true)
-    .onEnd(e => {
-      if (!isStarted) return;
-      const {translationX, translationY} = e;
-
-      if (Math.abs(translationX) > Math.abs(translationY)) {
-        // горизонтальний свайп
-        if (translationX > SWIPE_THRESHOLD) handleCommand('back');
-        else if (translationX < -SWIPE_THRESHOLD) handleCommand('next');
-      } else {
-        // вертикальний свайп
-        if (translationY < -SWIPE_THRESHOLD) handleCommand('next_topic');
-        else if (translationY > SWIPE_THRESHOLD) handleCommand('prev_topic');
-      }
-    });
-
-  // Жест для картки оригіналу
-  const tapOriginal = Gesture.Tap()
-    .runOnJS(true)
-    .maxDuration(250)
-    .onEnd(() => {
-      if (!isStarted) return;
-      handleCommand('know');
-    });
-
-  const doubleTapOriginal = Gesture.Tap()
-    .numberOfTaps(2)
-    .runOnJS(true)
-    .maxDuration(250)
-    .onEnd(() => {
-      if (!isStarted) return;
-      handleCommand('repeat');
-    });
-
-  const originalGesture = Gesture.Exclusive(doubleTapOriginal, tapOriginal);
-
-  // Жест для картки перекладу
-  const tapTranslation = Gesture.Tap()
-    .runOnJS(true)
-    .onEnd(() => {
-      if (!isStarted) return;
-      handleCommand('dont_know');
-    });
 
   //   Колір
   const {colors, sizes, isDarkMode, getColorScheme} = useContext(ThemeContext);
@@ -224,6 +162,34 @@ const Words = () => {
   const reverseOrder = settings?.reverseOrder ?? false; //для зміни послідовності відтворення (оигінал/переклад)
   const wordTypeFilter = settings?.wordTypeFilter ?? [];
 
+  // Запис «знаю / не знаю» в БД
+  const handleKnow = (word, knowValue) => {
+    openDatabase().transaction(tx => {
+      tx.executeSql(
+        'UPDATE words SET know = ? WHERE id = ?',
+        [knowValue, word.id],
+        () => console.log(`Оновлено слово ${word.id}: know = ${knowValue}`),
+        (_, error) => console.log('Помилка оновлення:', error),
+      );
+    });
+  };
+
+  const {
+    wordIndex,
+    showTranslation,
+    isStarted,
+    isRunning,
+    setIsRunning,
+    setShowTranslation,
+    setIsStarted,
+    timerRef,
+    playerCommand,
+  } = useWordPlayer(wordData, settings, {
+    onKnow: handleKnow,
+    onSaveIndex: w =>
+      setSettings(prev => ({...prev, lastWordIndex: w?.id ?? -1})),
+  });
+
   const buttonList = [
     {
       command: 'start',
@@ -235,16 +201,6 @@ const Words = () => {
       label: '▶️ Продовжити',
       visible:
         lastWordIndex > -1 && !isRunning && !isStarted && wordData.length > 0,
-    },
-    {
-      command: isRunning ? 'stop' : 'resume',
-      label: isRunning ? '⛔ Стоп' : '▶️ Старт',
-      visible: isStarted,
-    },
-    {
-      command: 'repeat',
-      label: '🔄 Повторити',
-      visible: isStarted,
     },
   ];
 
@@ -300,6 +256,7 @@ const Words = () => {
       SELECT
         words.*,
         topics.name AS topic_name,
+        sections.name AS section_name,
         topics.pn AS topic_pn
       ${baseQuery}
       ${whereClause}
@@ -345,56 +302,6 @@ const Words = () => {
     });
   };
 
-  // Знайти індекс наступної теми
-  const nextTopicIndex = () => {
-    // console.log('words/nextTopic');
-    if (!wordData || wordData.length === 0) return -1;
-
-    const currentTopicId = wordData[wordIndex]?.topic_id;
-    if (currentTopicId == null) return -1;
-
-    for (let i = wordIndex + 1; i < wordData.length; i++) {
-      if (wordData[i].topic_id !== currentTopicId) {
-        return i; // перше слово іншої теми
-      }
-    }
-    return -1; // немає наступної теми
-  };
-
-  //Перейти до наступної теми
-  const nextTopic = () => {
-    const nextTopicI = nextTopicIndex();
-    if (nextTopicI !== -1) {
-      setWordIndex(nextTopicI);
-    } else {
-      ToastAndroid.show(endOfWordList, ToastAndroid.LONG);
-      speak(endOfWordList, fromLanguage);
-      setVoiceCommand('stop'); //Скидання показу команди
-      setIsRunning(false);
-      if (timerRef.current) clearTimeout(timerRef.current);
-    }
-  };
-  //Перейти до попередньої теми
-  const prevTopic = () => {
-    if (!wordData || wordData.length === 0) return;
-
-    const currentTopicId = wordData[wordIndex]?.topic_id;
-    if (currentTopicId == null) return;
-
-    for (let i = wordIndex - 1; i >= 0; i--) {
-      if (wordData[i].topic_id !== currentTopicId) {
-        // знайшли іншу тему — тепер знаходимо її перше слово
-        const prevTopicId = wordData[i].topic_id;
-        const firstIndex = wordData.findIndex(w => w.topic_id === prevTopicId);
-        setWordIndex(firstIndex);
-        return;
-      }
-    }
-    // якщо не знайшли — початок списку
-    ToastAndroid.show(startOfWordList, ToastAndroid.LONG);
-    speak(startOfWordList, fromLanguage);
-  };
-
   const getImageSource = () => {
     const word = wordData[wordIndex];
 
@@ -427,195 +334,26 @@ const Words = () => {
 
   //Всі Команди
   const handleCommand = command => {
+    if (command !== 'to_begin') setVoiceCommand(command);
     switch (command) {
-      case 'start': // 🧠 Почати з 0
-        if (wordData.length === 0) return;
-        setVoiceCommand('start');
-        setIsStarted(true);
-        setIsRunning(true);
-        setWordIndex(0);
-        setShowTranslation(false);
+      case 'continue':
+        playerCommand('continue', findWordIndexById(wordData, lastWordIndex));
         break;
-      case 'continue': //▶️ Продовжити
-        if (wordData.length === 0) return;
-        setVoiceCommand('continue');
-        setIsStarted(true);
-        setIsRunning(true);
-
-        const idx = findWordIndexById(wordData, lastWordIndex);
-        setWordIndex(idx > -1 ? idx : 0); // якщо не знайшли, почати з першого слова
-        setShowTranslation(false);
-
-        break;
-      case 'exit': // 🔚Вийти
-        if (!isStarted) return; //Вихід
-        setVoiceCommand('exit'); //Скидання показу команди
-        stopAll(); // ⛔ зупиняє: голос, цикл, таймери, пульсацію
+      case 'exit':
+        if (!isStarted) return;
+        playerCommand('exit'); // зупиняє, зберігає позицію
+        stopPulse();
+        stopVoice();
         navigation.goBack();
-        setSettings(prev => ({
-          ...prev,
-          lastWordIndex: wordData[wordIndex]?.id ?? -1, // якщо wordIndex валідний
-        }));
-        stopSpeak(); // викликаємо функцію переходу назад
         break;
-      case 'to_begin': //   🧠 На початок
-        if (!isStarted) return; //Вихід
-        setIsStarted(false);
-        setIsRunning(false);
-        setSettings(prev => ({
-          ...prev,
-          lastWordIndex: wordData[wordIndex]?.id ?? -1, // якщо wordIndex валідний
-        }));
-        setShowTranslation(false);
-        stopSpeak(); // викликаємо функцію переходу назад
-        break;
-
-      case 'stop': // 🛑 Стоп
-        if (!isStarted) return; //Вихід
-        setVoiceCommand('stop'); //Скидання показу команди
-        if (timerRef.current) clearTimeout(timerRef.current); // Очистити таймер
-        setIsRunning(false);
-        stopSpeak(); // викликаємо функцію переходу назад
-
-        break;
-
-      case 'next': // ⏭️ Далі після Стоп
-        if (!isStarted) return; //Вихід
-        setVoiceCommand('next'); //Скидання показу команди
-        setIsRunning(true);
-        nextWord();
-        break;
-
-      case 'repeat':
-        if (!isStarted) return;
-        setVoiceCommand('repeat');
-        if (timerRef.current) clearTimeout(timerRef.current);
-        setShowTranslation(false);
-        setIsRunning(false); // спочатку вимикаємо
-        setTimeout(() => {
-          setIsRunning(true); // потім вмикаємо — useEffect спрацює
-        }, 50);
-        break;
-
-      case 'back': // ⏭️ Назад iз stop
-        if (!isStarted) return; //Вихід
-        setVoiceCommand('back'); //Скидання показу команди
-        setIsRunning(false);
-        if (timerRef.current) clearTimeout(timerRef.current);
-        backWord(); // викликаємо функцію переходу назад
-        break;
-
-      case 'know': // ✅ Знаю
-        if (!isStarted) return; //Вихід
-        setVoiceCommand('know'); //Скидання показу команди
-        getCommandRelatedIndex(); //Функція визначення попереднє чи текуче слово
-        updateWord(1); //Зміна в БД
-        nextWord();
-        break;
-
-      case 'dont_know': // ❌ Не знаю
-        if (!isStarted) return; //Вихід
-        setVoiceCommand('dont_know'); //Скидання показу команди
-        getCommandRelatedIndex(); //Функція визначення попереднє чи текуче слово
-        updateWord(0); //Зміна в БД
-        break;
-      case 'next_topic': // // наступна тема
-        if (!isStarted) return; //Вихід
-        setVoiceCommand('next_topic'); //Скидання показу команди
-        setIsRunning(true);
-        nextTopic();
-        break;
-      case 'prev_topic': // попередня тема
-        if (!isStarted) return; //Вихід
-        setVoiceCommand('prev_topic'); //Скидання показу команди
-        setIsRunning(true);
-        prevTopic(); //Попередня тема
-        break;
-      case 'resume': //▶️ Старт
-        if (!isStarted) return;
-        setVoiceCommand('resume');
-        if (timerRef.current) clearTimeout(timerRef.current);
-        setIsRunning(true);
-        setShowTranslation(false);
-        break;
-
       default:
-        console.log('handleCommand: невідома команда', command);
+        playerCommand(command);
     }
   };
   /******************************** */
-  const updateWord = knowValue => {
-    const index = lastKnowRef.current ? wordIndex - 1 : wordIndex;
-    const word = wordData[index];
-    if (!word) return;
-
-    openDatabase().transaction(tx => {
-      tx.executeSql(
-        'UPDATE words SET know = ? WHERE id = ?',
-        [knowValue, word.id],
-        () => console.log(`Оновлено текст ${word.id}: know = ${knowValue}`),
-        (_, error) => console.log('Помилка оновлення:', error),
-      );
-    });
-  };
-
   //== Допоміжні =======================
-  //   Оновлена функція оцінки тривалості озвучення:
-  const estimateSpeechDuration = text => {
-    const words = text.trim().split(/\s+/).length;
-    const baseDurationPerWord = 700; // базова тривалість на слово в мілісекундах
-    const adjustmentFactor = 0.05; // коефіцієнт корекції для зменшення тривалості при збільшенні кількості слів
-
-    // Обчислення скоригованої тривалості на слово
-    const adjustedDurationPerWord =
-      baseDurationPerWord * (1 - adjustmentFactor * Math.log10(words + 1));
-
-    // Загальна оцінка тривалості
-    return Math.max(words * adjustedDurationPerWord, 500); // мінімальна тривалість 500 мс
-  };
-
-  //Ф-ція визначення шрифта в полі виводу від к-сті слів
-  const getFontSize = text => {
-    if (!text) return 26;
-    const wordCount = text.trim().split(/\s+/).length;
-    if (wordCount >= 10) return 18;
-    if (wordCount <= 3) return 34;
-    return 22; // середнє
-  };
 
   //Функція визначення попереднє чи текуче слово до якого треба віднести розпізнану головову команду(мінус затримка)
-  // Скидання lastKnowRef.current = false;
-  const getCommandRelatedIndex = () => {
-    const now = Date.now();
-    const t0 = wordStartTimeRef.current;
-    const delta = now - t0;
-    // const threshold = 2000; // 2 секунди
-
-    if (delta < delayVoiceCommand) {
-      // Встановлюємо true і запускаємо таймер скидання
-      if (!lastKnowRef.current) {
-        lastKnowRef.current = true;
-
-        // Якщо раніше був таймер, очистимо його
-        if (lastKnowTimerRef.current) {
-          clearTimeout(lastKnowTimerRef.current);
-        }
-
-        lastKnowTimerRef.current = setTimeout(() => {
-          lastKnowRef.current = false;
-          lastKnowTimerRef.current = null;
-          // Тут можна викликати функцію оновлення інтерфейсу, якщо треба
-        }, delayVoiceCommand);
-      }
-    } else {
-      // Якщо час перевищено - скидаємо в false і очищуємо таймер
-      lastKnowRef.current = false;
-      if (lastKnowTimerRef.current) {
-        clearTimeout(lastKnowTimerRef.current);
-        lastKnowTimerRef.current = null;
-      }
-    }
-  };
 
   // Велика перша буква у виразі
   function capitalizeFirstLetter(str) {
@@ -671,20 +409,6 @@ const Words = () => {
       pulseAnimation.current = null; // важливо!
     }
   };
-  //=====================
-
-  // 🔊 Вимова
-  const speak = (text, language, voiceId = null) => {
-    console.log('speak:', {text, language, voiceId});
-    Tts.stop();
-    Tts.setDefaultLanguage(language);
-    Tts.setDefaultPitch(1.0);
-    Tts.setDefaultRate(0.4);
-    if (voiceId) {
-      Tts.setDefaultVoice(voiceId);
-    }
-    Tts.speak(text);
-  };
   //== к допоміжні =======================
 
   //📥 Завантаження слів при зміні параметрів settings (electedTopics, knowFilter)
@@ -697,152 +421,6 @@ const Words = () => {
   useEffect(() => {
     if (isStarted) loadWords(); // Викликайте функцію завантаження слів при зміні параметрів
   }, [isStarted]); // Залежності, при зміні яких буде викликано useEffect
-
-  //== Цикл ==============================
-  const stopSpeak = () => {
-    // ToastAndroid.show('', ToastAndroid.LONG);
-    speak('', fromLanguage);
-  };
-  const backWord = () => {
-    setShowTranslation(false);
-    if (wordIndex > 0) {
-      setWordIndex(prev => prev - 1);
-    } else {
-      setIsRunning(false);
-      ToastAndroid.show(startOfWordList, ToastAndroid.LONG); // ← додай цей рядок
-      speak(startOfWordList, fromLanguage);
-    }
-  };
-
-  const nextWord = () => {
-    setShowTranslation(false);
-    if (wordIndex + 1 < wordData.length) {
-      setWordIndex(prev => prev + 1);
-    } else {
-      setIsRunning(false);
-      //   ToastAndroid.show('Кінець списку слів!', ToastAndroid.LONG);
-      ToastAndroid.show(endOfWordList, ToastAndroid.LONG);
-      speak(endOfWordList, fromLanguage);
-    }
-  };
-
-  //***Сам цикл з катримками(новий з реверсом)
-  useEffect(() => {
-    if (!isRunning || wordData.length === 0 || wordIndex >= wordData.length)
-      return;
-
-    const current = wordData[wordIndex];
-    wordStartTimeRef.current = Date.now();
-
-    if (reverseOrder && translateWord) {
-      // Реверс: спочатку переклад
-      speak(current.translation, toLanguage, translateVoice1);
-      const durationTranslation = estimateSpeechDuration(current.translation);
-      timerRef.current = setTimeout(() => {
-        setShowTranslation(true);
-      }, durationTranslation + delayOriginal);
-    } else {
-      // Звичайний: спочатку оригінал
-      speak(current.word, fromLanguage, originalVoice);
-      const durationOriginal = estimateSpeechDuration(current.word);
-      if (!translateWord) {
-        timerRef.current = setTimeout(() => {
-          if (!stopBetweenTranslation) nextWord();
-          else setIsRunning(false);
-        }, durationOriginal + delayOriginal);
-      } else {
-        timerRef.current = setTimeout(() => {
-          setShowTranslation(true);
-        }, durationOriginal + delayOriginal);
-      }
-    }
-
-    return () => clearTimeout(timerRef.current);
-  }, [
-    wordIndex,
-    isRunning,
-    wordData,
-    fromLanguage,
-    toLanguage,
-    originalVoice,
-    translateWord,
-    reverseOrder,
-    translateVoice1,
-  ]);
-
-  // Озвучка перекладу з підстановкою голосу
-  useEffect(() => {
-    if (
-      !isRunning ||
-      !showTranslation ||
-      wordData.length === 0 ||
-      wordIndex >= wordData.length ||
-      !translateWord
-    )
-      return;
-
-    const current = wordData[wordIndex];
-
-    if (reverseOrder) {
-      // Реверс: showTranslation=true означає час озвучити оригінал
-      speak(current.word, fromLanguage, originalVoice);
-      const durationOriginal = estimateSpeechDuration(current.word);
-
-      timerRef.current = setTimeout(() => {
-        // Повтор перекладу
-        if (enableRepeatTranslation) {
-          speak(current.translation, toLanguage, translateVoice2);
-          const durationTranslation = estimateSpeechDuration(
-            current.translation,
-          );
-          timerRef.current = setTimeout(() => {
-            if (!stopBetweenTranslation) nextWord();
-            else setIsRunning(false);
-          }, durationTranslation + delayTranslation2);
-        } else {
-          if (!stopBetweenTranslation) nextWord();
-          else setIsRunning(false);
-        }
-      }, durationOriginal + delayTranslation1);
-    } else {
-      // Звичайний: озвучуємо переклад
-      speak(current.translation, toLanguage, translateVoice1);
-      const durationTranslation = estimateSpeechDuration(current.translation);
-
-      timerRef.current = setTimeout(() => {
-        if (enableRepeatTranslation) {
-          speak(current.translation, toLanguage, translateVoice2);
-          timerRef.current = setTimeout(() => {
-            if (!stopBetweenTranslation) nextWord();
-            else setIsRunning(false);
-          }, durationTranslation + delayTranslation2);
-        } else {
-          if (!stopBetweenTranslation) nextWord();
-          else setIsRunning(false);
-        }
-      }, durationTranslation + delayTranslation1);
-    }
-
-    return () => clearTimeout(timerRef.current);
-  }, [
-    showTranslation,
-    isRunning,
-    wordIndex,
-    wordData,
-    fromLanguage,
-    toLanguage,
-    translateWord,
-    reverseOrder,
-    enableRepeatTranslation,
-    stopBetweenTranslation,
-    delayTranslation1,
-    delayTranslation2,
-    originalVoice,
-    translateVoice1,
-    translateVoice2,
-  ]);
-
-  //== к цикл ==========================
 
   // для Voice --------------------------------------------------------
   const handleCloseModal = () => {
@@ -921,6 +499,12 @@ const Words = () => {
 
   //GPT «Назад у попереднж вікно»-виключити озвучку/ setIsRunning(false)
   const stopAll = () => {
+    if (isStarted) {
+      setSettings(prev => ({
+        ...prev,
+        lastWordIndex: wordData[wordIndex]?.id ?? -1,
+      }));
+    }
     setIsRunning(false); // Зупиняє логіку
     clearTimeout(timerRef.current); // Зупиняє усі таймери
     Tts.stop(); // Зупиняє голос
@@ -952,7 +536,7 @@ const Words = () => {
       return () => {
         backHandler.remove();
       };
-    }, [isRecognizing, navigation]),
+    }, [isRecognizing, navigation, isStarted, wordIndex, wordData]),
   );
 
   // ===============================================
@@ -999,7 +583,6 @@ const Words = () => {
               </Text>
 
               <WordsHelp pcOn={cModalOn} iconColor={cPageOn} iconBg={cPageBg} />
-
             </View>
           )}
           {/* Body of the page */}
@@ -1150,85 +733,46 @@ const Words = () => {
             </View>
 
             {/* Words */}
-            {isStarted && (
-              <View>
-                <Text
-                  style={{
-                    paddingTop: 5,
-                    paddingLeft: 20,
-                    fontWeight: 400,
-                    fontSize: 12,
-                    color: cTopicName,
-                  }}>
-                  Тема:{' '}
-                  {capitalizeFirstLetter(wordData[wordIndex]?.topic_name || '')}
-                </Text>
-                <Text
-                  style={{
-                    textAlign: 'center',
-                    fontSize: 11,
-                    opacity: 0.4,
-                    color: cPageOn,
-                    marginBottom: 0,
-                    marginTop: 0,
-                    lineHeight: 14,
-                  }}>
-                  ⌄ свайп — попередня тема ⌄
-                </Text>
-              </View>
-            )}
-            {/* <GestureDetector-для свайпів */}
-            <GestureDetector gesture={panGesture}>
+            {isStarted ? (
+              <WordsPlayerPanel
+                wordData={wordData}
+                wordIndex={wordIndex}
+                isRunning={isRunning}
+                showTranslation={showTranslation}
+                reverseOrder={reverseOrder}
+                translateWord={translateWord}
+                onCommand={handleCommand}
+                tapsEnabled
+                showImg={showImg}
+                imageSource={imageData.source}
+                isDefault={imageData.isDefault}
+                cOutputBg={cOutputBg}
+                cOutputBorder={cOutputBorder}
+                cPageOn={cPageOn}
+                cKnownText={cKnownText}
+                cBtnBg={cBtnBg}
+                cBtnOn={cBtnText}
+                cBtnBorder={cBtnBorder}
+              />
+            ) : (
               <View style={[styles.wordsContainer, {flexDirection: flexDir}]}>
-                {isStarted ? (
-                  <WordsPlayer
-                    wordData={wordData}
-                    wordIndex={wordIndex}
-                    showImg={showImg}
-                    imageSource={imageData.source}
-                    isDefault={imageData.isDefault}
-                    getFontSize={getFontSize}
-                    handleCommand={handleCommand}
-                    showTranslation={showTranslation}
-                    reverseOrder={reverseOrder}
-                    translateWord={translateWord}
-                    cOutputBg={cOutputBg}
-                    cOutputBorder={cOutputBorder}
-                    cPageOn={cPageOn}
-                    cKnownText={cKnownText}
-                  />
-                ) : (
-                  <WordsMenu
-                    setModalVisible={setModalVisible}
-                    setIsSettingsModal={setIsSettingsModal}
-                    wordCount={wordData.length}
-                    untranslatedCount={untranslatedCount}
-                    translateWord={translateWord}
-                    wordTypeFilter={wordTypeFilter}
-                    cPageHeadOn={cPageHeadOn}
-                    sPageHeadIcon={sPageHeadIcon}
-                    cLoadText={cLoadText}
-                    cErrorOn={cErrorOn}
-                    cPageOn={cPageOn}
-                  />
-                )}
+                <WordsMenu
+                  setModalVisible={setModalVisible}
+                  setIsSettingsModal={setIsSettingsModal}
+                  wordCount={wordData.length}
+                  untranslatedCount={untranslatedCount}
+                  translateWord={translateWord}
+                  wordTypeFilter={wordTypeFilter}
+                  cPageHeadOn={cPageHeadOn}
+                  sPageHeadIcon={sPageHeadIcon}
+                  cLoadText={cLoadText}
+                  cErrorOn={cErrorOn}
+                  cPageOn={cPageOn}
+                />
               </View>
-            </GestureDetector>
-            {isStarted && (
-              <Text
-                style={{
-                  textAlign: 'center',
-                  fontSize: 11,
-                  opacity: 0.4,
-                  color: cPageOn,
-                  marginBottom: 0,
-                  marginTop: 0,
-                  lineHeight: 14,
-                }}>
-                ⌃ свайп — наступна тема ⌃
-              </Text>
             )}
-            {/* Buttons */}
+
+            {/* Buttons (Почати / Продовжити) */}
             <View style={styles.buttonsContainer}>
               {buttonList
                 .filter(btn => btn.visible)
@@ -1243,14 +787,6 @@ const Words = () => {
             </View>
           </View>
         </View>
-        {/* {!isStarted && (
-          <RBotBar
-            pcBg={cBotBarBg}
-            pcOn={cBotBarOn}
-            pcIconBgAct={cBotBarIconBgAct}
-            pcIconOnAct={cBotBarIconOnAct}
-          />
-        )} */}
         <ListenWordsSettingsModal
           isVisible={isSettingsModal}
           onClose={() => setIsSettingsModal(false)}

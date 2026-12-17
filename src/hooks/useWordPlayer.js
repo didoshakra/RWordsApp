@@ -1,4 +1,4 @@
-// useWordPlayer.js
+// hook/useWordPlayer.js
 // Хук циклічного відтворення слів з перекладом.
 // Використовується в Words.js і TableViewLevels.js
 
@@ -389,6 +389,15 @@ export function useWordPlayer(wordData, settings, options = {}) {
     translateVoice2,
   ]);
 
+  // Страховка: при розмонтуванні зупинити озвучку й таймери
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (lastKnowTimerRef.current) clearTimeout(lastKnowTimerRef.current);
+      Tts.stop();
+    };
+  }, []);
+  
   // ── Публічний API ──────────────────────────────────────────────
   return {
     // Стан

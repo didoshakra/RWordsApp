@@ -1,9 +1,9 @@
-// WordPlayerBar.js
+// components/tables/WordPlayerBar.js
 // Компактна панель відтворення слів для TableViewLevels.
 // Показується коли є вибрані рядки (selectedWords).
 
-// WordPlayerBar.js
-import React, {useContext,useState} from 'react';
+import React, {useContext, useState, useCallback} from 'react';
+import {useFocusEffect} from '@react-navigation/native';
 import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import {ThemeContext} from '@/context/ThemeContext';
@@ -17,17 +17,17 @@ const WordPlayerBar = ({selectedWords, indexScheme, onClose}) => {
   const {getColorScheme} = useContext(ThemeContext);
   const {settings} = useContext(SettingsContext);
 
-  const scheme   = getColorScheme(indexScheme);
-  const cBg      = scheme.cardBg    ?? '#f0f0f0';
-  const cOn      = scheme.cardOn    ?? '#222';
-  const cBtnBg   = scheme.buttonBg  ?? '#ddd';
-  const cBtnOn   = scheme.buttonOn  ?? '#222';
-  const cBorder  = scheme.border    ?? '#ccc';
-  const cInputBg = scheme.inputBg   ?? '#fff';
+  const scheme = getColorScheme(indexScheme);
+  const cBg = scheme.cardBg ?? '#f0f0f0';
+  const cOn = scheme.cardOn ?? '#222';
+  const cBtnBg = scheme.buttonBg ?? '#ddd';
+  const cBtnOn = scheme.buttonOn ?? '#222';
+  const cBorder = scheme.border ?? '#ccc';
+  const cInputBg = scheme.inputBg ?? '#fff';
   const [isSettingsModal, setIsSettingsModal] = useState(false);
 
   const translateWord = settings?.translateWord ?? true;
-  const reverseOrder  = settings?.reverseOrder  ?? false;
+  const reverseOrder = settings?.reverseOrder ?? false;
 
   const {
     wordIndex,
@@ -38,14 +38,16 @@ const WordPlayerBar = ({selectedWords, indexScheme, onClose}) => {
     playerCommand,
   } = useWordPlayer(selectedWords, settings);
 
+  // Вихід з екрана (апаратна «Назад», перехід кудись): зупинити озвучку
+ 
+  const playerCommandRef = React.useRef(playerCommand);
+  playerCommandRef.current = playerCommand;
 
-//   const buttons = [
-//     {cmd: 'start',                       icon: 'replay',       label: 'Почати', visible: !isStarted},
-//     {cmd: isRunning ? 'stop' : 'resume', icon: isRunning ? 'stop' : 'play-arrow', label: isRunning ? 'Стоп' : 'Старт', visible: isStarted},
-//     {cmd: 'repeat', icon: 'repeat-one',  label: 'Повтор',  visible: isStarted},
-//     {cmd: 'back',   icon: 'skip-previous', label: 'Назад', visible: isStarted},
-//     {cmd: 'next',   icon: 'skip-next',   label: 'Далі',    visible: isStarted},
-//   ];
+  useFocusEffect(
+    useCallback(() => {
+      return () => playerCommandRef.current('reset');
+    }, []),
+  );
 
   return (
     <View

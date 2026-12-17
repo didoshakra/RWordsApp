@@ -7,6 +7,7 @@
 import React from 'react';
 import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import KnowFilterModal from '@/components/settings/listen_words/KnowFilterModal';
 import TopicsModal from './TopicsModal';
@@ -27,20 +28,54 @@ const WordsMenu = ({
   return (
     <>
       <View style={{marginTop: 16, marginLeft: 16, alignItems: 'flex-start'}}>
-        <TouchableOpacity onPress={() => setModalVisible(true)} style={styles.menuItem}>
-          <MaterialIcons name="settings-voice" color={cPageHeadOn} size={sPageHeadIcon} />
-          <Text style={styles.menuText}>Голосові команди</Text>
-          <Ionicons name="chevron-forward" size={20} color={cPageHeadOn} style={{marginLeft: 'auto'}} />
+        <TouchableOpacity
+          onPress={() => setModalVisible(true)}
+          style={styles.menuItem}>
+          <MaterialCommunityIcons
+            name="account-voice"
+            color={cPageHeadOn}
+            size={sPageHeadIcon}
+          />
+          <Text style={[styles.menuText, {color: cPageOn}]}>
+            Голосові команди
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={cPageHeadOn}
+            style={{marginLeft: 'auto'}}
+          />
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => setIsSettingsModal(true)} style={styles.menuItem}>
-          <Ionicons name="settings" color={cPageHeadOn} size={sPageHeadIcon} />
-          <Text style={styles.menuText}>Режими прослуховування</Text>
-          <Ionicons name="chevron-forward" size={20} color={cPageHeadOn} style={{marginLeft: 'auto'}} />
+        <TouchableOpacity
+          onPress={() => setIsSettingsModal(true)}
+          style={styles.menuItem}>
+          {/* <Ionicons name="settings" color={cPageHeadOn} size={sPageHeadIcon} /> */}
+          <MaterialCommunityIcons
+            name="tune-variant"
+            color={cPageHeadOn}
+            size={sPageHeadIcon}
+          />
+
+          <Text style={[styles.menuText, {color: cPageOn}]}>
+            Режими прослуховування
+          </Text>
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={cPageHeadOn}
+            style={{marginLeft: 'auto'}}
+          />
         </TouchableOpacity>
       </View>
 
-      <View style={{flex: 1, marginTop: 5, paddingHorizontal: 20, textAlign: 'center'}}>
+      <View
+        style={{
+          flex: 1,
+          marginTop: 5,
+          paddingHorizontal: 20,
+          textAlign: 'center',
+        }}>
         <KnowFilterModal headerColor={cLoadText} />
         <TopicsModal headerColor={cLoadText} />
         <Text style={{color: cLoadText}}>🎯 Вибрано слів: {wordCount}</Text>
@@ -49,11 +84,15 @@ const WordsMenu = ({
             <Text style={{color: cErrorOn}}>🎯 Без перекладу</Text>
           ) : (
             untranslatedCount > 0 && (
-              <Text style={{color: cErrorOn}}>🎯 Є неперекладені тексти: {untranslatedCount}</Text>
+              <Text style={{color: cErrorOn}}>
+                🎯 Є неперекладені тексти: {untranslatedCount}
+              </Text>
             )
           ))}
         {wordTypeFilter.length > 0 && (
-          <Text style={{color: cLoadText}}>🎯 Типи: {wordTypeFilter.join(', ')}</Text>
+          <Text style={{color: cLoadText}}>
+            🎯 Типи: {wordTypeFilter.join(', ')}
+          </Text>
         )}
       </View>
 
@@ -83,7 +122,7 @@ const styles = StyleSheet.create({
   wordText: {
     textAlign: 'center',
     fontSize: 26,
-    fontFamily: 'Poppins-Regular ',
+    fontFamily: 'Poppins-Regular',
   },
   menuItem: {
     flexDirection: 'row',

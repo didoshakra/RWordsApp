@@ -164,8 +164,8 @@ const ListenWordsSettingsModal = ({isVisible, onClose}) => {
         // const rhVoice = engines.find(e => e.name.includes('rhvoice'));
         // if (rhVoice) await Tts.setDefaultEngine(rhVoice.name);
         const voices = await Tts.voices();
-        console.log('Кількість голосів:', voices.length);
-        console.log('Всі голоси:', JSON.stringify(voices, null, 2));
+        // console.log('Кількість голосів:', voices.length);
+        // console.log('Всі голоси:', JSON.stringify(voices, null, 2));
         // const filtered = voices.filter(
         //   v => v.language.startsWith('uk') && !v.notInstalled,
         // );
