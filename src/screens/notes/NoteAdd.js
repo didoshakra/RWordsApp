@@ -12,7 +12,6 @@ import {
   ToastAndroid,
   ScrollView,
   Modal,
-  Button,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useForm, Controller} from 'react-hook-form';
@@ -41,7 +40,7 @@ const NotesAdd = () => {
   const [showModal, setShowModal] = useState(false);
   const [themeName, setThemeName] = useState('');
 
-  const {sizes, getColorScheme, isDarkMode} = useContext(ThemeContext);
+  const {sizes, getColorScheme, isDarkMode, colors} = useContext(ThemeContext);
   const indexScheme = 0;
   const scheme = getColorScheme(indexScheme);
   const cPageBorderBg = scheme.cardBg;
@@ -54,6 +53,9 @@ const NotesAdd = () => {
   const cLabelText = scheme.pageOn;
   const cBtnBg = scheme.buttonBg;
   const cBtnText = scheme.buttonOn;
+  const cModalBg = scheme.modalBg;
+  const cModalOn = scheme.modalOn;
+  const cOverlay = colors.eclipBg;
 
   useEffect(() => {
     changeNavigationBarColor(cPageBorderBg, !isDarkMode);
@@ -106,7 +108,9 @@ const NotesAdd = () => {
            t.id as theme_id,
            t.name as theme_name
          FROM note_section s
-         LEFT JOIN note_themes t ON s.id = t.section_id
+           LEFT JOIN note_themes t ON s.id = t.section_id
+            AND t.deleted_at IS NULL
+            AND COALESCE(t.origin, 'app') <> 'site'
          ORDER BY s.name, t.name`,
         [],
         (_, {rows}) => {
@@ -117,7 +121,7 @@ const NotesAdd = () => {
             if (theme_id) acc[section_id].themes.push({theme_id, theme_name});
             return acc;
           }, {});
-          setData(Object.values(grouped));
+          setData(Object.values(grouped).filter(s => s.themes.length > 0));
         },
         (_, e) => console.log('NotesAdd: помилка вибірки тем:', e),
       );
@@ -132,29 +136,38 @@ const NotesAdd = () => {
     }, [visible]);
 
     return (
-      <Modal visible={visible} transparent animationType="slide">
+      <Modal
+        visible={visible}
+        transparent
+        animationType="slide"
+        onRequestClose={onClose}>
         <View
           style={{
             flex: 1,
-            backgroundColor: '#000000aa',
+            backgroundColor: cOverlay,
             justifyContent: 'center',
           }}>
           <View
             style={{
               margin: 20,
-              backgroundColor: 'white',
+              backgroundColor: cModalBg,
               borderRadius: 10,
               padding: 20,
             }}>
             <ScrollView>
               {sections.length === 0 && (
-                <Text style={{fontSize: 14}}>
+                <Text style={{fontSize: 14, color: cModalOn}}>
                   Груп із темами ще нема. Створіть тему через екран нотаток.
                 </Text>
               )}
               {sections.map((sec, idx) => (
                 <View key={idx} style={{marginBottom: 15}}>
-                  <Text style={{fontWeight: 'bold', fontSize: 16}}>
+                  <Text
+                    style={{
+                      fontWeight: 'bold',
+                      fontSize: 16,
+                      color: cModalOn,
+                    }}>
                     {sec.section_name}
                   </Text>
                   {sec.themes.map(theme => (
@@ -166,13 +179,26 @@ const NotesAdd = () => {
                         onClose();
                       }}
                       style={{paddingVertical: 8}}>
-                      <Text style={{fontSize: 14}}>{theme.theme_name}</Text>
+                      <Text style={{fontSize: 14, color: cModalOn}}>
+                        {theme.theme_name}
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
               ))}
             </ScrollView>
-            <Button title="Закрити" onPress={onClose} />
+            <TouchableOpacity
+              onPress={onClose}
+              style={{
+                marginTop: 12,
+                paddingVertical: 12,
+                borderRadius: 8,
+                backgroundColor: cBtnBg,
+              }}>
+              <Text style={{textAlign: 'center', color: cBtnText}}>
+                Закрити
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>

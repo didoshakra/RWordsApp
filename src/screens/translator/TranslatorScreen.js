@@ -625,8 +625,8 @@ const TranslatorScreen = () => {
 
             {/* Перейменовано: Авто-розпізнавання після паузи */}
             <View style={styles.settingRow}>
-              <MaterialIcons
-                name={autoRecognize ? 'flash-auto' : 'flash-off'}
+              <Ionicons
+                name={autoRecognize ? 'hourglass-outline' : 'hourglass'}
                 size={22}
                 color={autoRecognize ? cIconOnAct : cIconOn}
               />
@@ -707,16 +707,9 @@ const TranslatorScreen = () => {
                 setAutoRecognize(next);
                 saveSetting(KEY_AUTO_RECOGNIZE, next);
               }}
-              style={[
-                // styles.micRowSideIcon,
-                autoRecognize && {
-                  backgroundColor: cIconBgAct,
-                  borderRadius: 18,
-                },
-              ]}
               accessibilityLabel="Авто-розпізнавання">
-              <MaterialIcons
-                name={autoRecognize ? 'flash-auto' : 'flash-off'}
+              <Ionicons
+                name={autoRecognize ? 'hourglass-outline' : 'hourglass'}
                 size={22}
                 color={autoRecognize ? cIconOnAct : cIconOn}
               />

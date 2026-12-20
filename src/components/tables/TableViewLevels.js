@@ -27,6 +27,7 @@ import {
   Pressable,
   FlatList,
   Modal,
+  TextInput,
 } from 'react-native';
 import Entypo from 'react-native-vector-icons/Entypo';
 import Feather from 'react-native-vector-icons/Feather';
@@ -113,6 +114,8 @@ const TableViewLevels = ({
   onAddSection,
   onEditSection,
   onDeleteSection,
+  onToggleThemeFlag, // (theme) — тап на зірку в заголовку теми
+  onSaveThemeComment, // (theme, comment) — збереження коментаря у вікні довгого тапа
   onOpenRule, // Для правил rele_id
   openRuleField, // Для правил rele_id
   onToggleFlag, // (id, accessor, newValue) — тап на зірку/прапорець у рядку
@@ -149,6 +152,7 @@ const TableViewLevels = ({
 
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedRowsData, setSelectedRowsData] = useState([]); // ← масив об'єктів
+  const [commentDraft, setCommentDraft] = useState('');
   const [selectedRowData, setSelectedRowData] = useState(null); // ← один для edit
   const [selectedItem, setSelectedItem] = useState(null);
   const [isMenuVisible, setMenuVisible] = useState(false);
@@ -462,6 +466,7 @@ const TableViewLevels = ({
       const totalCount = allWordIds.length;
       const allSelected = selectedCount === totalCount && totalCount > 0;
       const anySelected = selectedCount > 0 && !allSelected;
+      const flagCount = (section.topics ?? []).filter(t => t.flag).length;
 
       let checkboxIcon = 'check-box-outline-blank';
       if (allSelected) checkboxIcon = 'check-box';
@@ -478,7 +483,8 @@ const TableViewLevels = ({
             }
             style={{
               backgroundColor: cSectionBg,
-              paddingHorizontal: 2,
+              paddingLeft: 4,
+              paddingRight: 2,
               paddingVertical: 2,
               flexDirection: 'row',
               alignItems: 'center',
@@ -510,6 +516,28 @@ const TableViewLevels = ({
                 color={allSelected ? cItemOnAct : cItemOn}
               />
             </Pressable>
+            {flagCount > 0 && (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  marginRight: 4,
+                }}>
+                <View style={{width: 18, alignItems: 'center'}}>
+                  <MaterialIcons name="star" size={16} color={cWarn} />
+                </View>
+                {flagCount > 1 && (
+                  <Text
+                    style={{
+                      color: cSectionOn,
+                      fontSize: 12,
+                      fontWeight: '700',
+                    }}>
+                    {flagCount}
+                  </Text>
+                )}
+              </View>
+            )}
             <Text
               style={{
                 fontWeight: '800',
@@ -531,6 +559,7 @@ const TableViewLevels = ({
       cSectionOn,
       cItemOn,
       cItemOnAct,
+      cWarn,
     ],
   );
 
@@ -684,6 +713,37 @@ const TableViewLevels = ({
                 </TouchableOpacity>
               );
             }
+            if (column.type === 'done') {
+              const isOn = !!value;
+              return (
+                <TouchableOpacity
+                  key={column.accessor}
+                  onPress={() =>
+                    onToggleFlag?.(item.id, column.accessor, !isOn)
+                  }
+                  hitSlop={{
+                    top: 10,
+                    bottom: 10,
+                    left: 10,
+                    right: 10,
+                  }}
+                  style={[
+                    {
+                      width: columnWidths[column.accessor] || column.width,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      height: '100%',
+                    },
+                    column.styleCell,
+                  ]}>
+                  <MaterialIcons
+                    name={isOn ? 'check-circle' : 'radio-button-unchecked'}
+                    size={20}
+                    color={isOn ? cItemOnAct : cItemOn}
+                  />
+                </TouchableOpacity>
+              );
+            }
             if (column.type === 'know') content = value ? '👍' : '';
             else if (column.type === 'boolean') content = value ? '✔' : '';
             else if (column.type === 'date')
@@ -723,6 +783,7 @@ const TableViewLevels = ({
                     {
                       color: isWordSelected ? cItemOnAct : cItemOn,
                       lineHeight: 20,
+                      opacity: item.done ? 0.45 : 1,
                     },
                     column.styleCellText,
                   ]}>
@@ -837,6 +898,22 @@ const TableViewLevels = ({
                   color={allSelected || anySelected ? cItemOnAct : cItemOn}
                 />
               </Pressable>
+
+              {onToggleThemeFlag && (
+                <Pressable
+                  onPress={() => {
+                    if (topic.origin !== 'site') onToggleThemeFlag(topic);
+                  }}
+                  hitSlop={{top: 12, bottom: 12, left: 6, right: 6}}
+                  style={{width: 18, alignItems: 'center', marginRight: 4}}>
+                  <MaterialIcons
+                    name={topic.flag ? 'star' : 'star-border'}
+                    size={16}
+                    color={topic.flag ? cWarn : cLevel1On}
+                    style={{opacity: topic.flag ? 1 : 0.45}}
+                  />
+                </Pressable>
+              )}
               <TouchableOpacity
                 onPress={() =>
                   setExpandedLevel1(prev => ({
@@ -846,6 +923,7 @@ const TableViewLevels = ({
                 }
                 onLongPress={() => {
                   setSelectedItem({type: 'topic', data: topic});
+                  setCommentDraft(topic.comment || '');
                   setMenuVisible(true);
                 }}
                 delayLongPress={500}
@@ -855,6 +933,13 @@ const TableViewLevels = ({
                   numberOfLines={1}>
                   {`${isExpanded ? '▲' : '▼'} Те: ${topic.title}`}
                 </Text>
+                {!!topic.comment && (
+                  <Text
+                    numberOfLines={1}
+                    style={{color: cLevel1On, fontSize: 12, opacity: 0.7}}>
+                    {`К:${topic.comment}`}
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
           )}
@@ -913,6 +998,8 @@ const TableViewLevels = ({
       cItemOn,
       cItemOnAct,
       cError,
+      onToggleThemeFlag,
+      cWarn,
     ],
   );
   // Якщо showPlayer — рендеримо тільки WordPlayerBar на весь екран
@@ -1491,6 +1578,52 @@ const TableViewLevels = ({
                       </Text>
                     </View>
                   )}
+                </View>
+              )}
+              {selectedItem?.type === 'topic' && onSaveThemeComment && (
+                <View style={{marginTop: 10}}>
+                  <Text
+                    style={{color: cModalOn, fontSize: 13, marginBottom: 4}}>
+                    Комент:
+                  </Text>
+                  <TextInput
+                    value={commentDraft}
+                    onChangeText={setCommentDraft}
+                    editable={selectedItem.data?.origin !== 'site'}
+                    multiline
+                    placeholder="Немає коментаря"
+                    placeholderTextColor={cModalOn}
+                    style={{
+                      color: cModalOn,
+                      borderWidth: 0.5,
+                      borderColor: cBorder,
+                      borderRadius: 8,
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      minHeight: 60,
+                      textAlignVertical: 'top',
+                    }}
+                  />
+                  {selectedItem.data?.origin !== 'site' &&
+                    commentDraft.trim() !==
+                      (selectedItem.data?.comment || '') && (
+                      <TouchableOpacity
+                        style={[
+                          styles.cancelBtn,
+                          {backgroundColor: cBtnBg, marginTop: 6},
+                        ]}
+                        onPress={() => {
+                          onSaveThemeComment(selectedItem.data, commentDraft);
+                          setSelectedItem(prev => ({
+                            ...prev,
+                            data: {...prev.data, comment: commentDraft.trim()},
+                          }));
+                        }}>
+                        <Text style={[styles.cancelText, {color: cBtnText}]}>
+                          Зберегти коментар
+                        </Text>
+                      </TouchableOpacity>
+                    )}
                 </View>
               )}
             </View>

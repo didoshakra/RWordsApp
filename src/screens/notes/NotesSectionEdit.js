@@ -1,36 +1,31 @@
-//NotesSectionEdit.js/ Редагування групи (note_section) — для нотаток
+//NotesSectionEdit.js/ Редагування групи (note_section) — група це дата РРРР-ММ-ДД
 // Отримує itemData через route.params (передається з NotesListLevels.js: onEditSection)
 
-import React, {useContext, useEffect} from 'react';
+import React, {useContext, useEffect, useState} from 'react';
 import {
   View,
-  TextInput,
   TouchableOpacity,
   Text,
   StyleSheet,
   StatusBar,
   ToastAndroid,
-  ScrollView,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {useForm, Controller} from 'react-hook-form';
-import {yupResolver} from '@hookform/resolvers/yup';
-import * as yup from 'yup';
 import {useNavigation, useRoute} from '@react-navigation/native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import {ThemeContext} from '@/context/ThemeContext';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import changeNavigationBarColor from 'react-native-navigation-bar-color';
 
-import {updateNoteSection} from '@/db/notes/noteActions';
-
-const schema = yup.object().shape({
-  name: yup.string().min(1, 'Мінімум 1 символ').required("Обов'язкове поле"),
-});
+import {updateNoteSection, noteSectionNameExists} from '@/db/notes/noteActions';
+import {dateToKey, keyToDate} from '@/db/notes/dateKey';
 
 const NotesSectionEdit = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const itemData = route.params?.itemData; // {id, pn, name}
+  const [date, setDate] = useState(keyToDate(itemData?.name));
+  const [showPicker, setShowPicker] = useState(false);
 
   //   Колір
   const {sizes, getColorScheme, isDarkMode} = useContext(ThemeContext);
@@ -53,36 +48,24 @@ const NotesSectionEdit = () => {
     changeNavigationBarColor(cPageBorderBg, !isDarkMode);
   }, [cPageBorderBg, isDarkMode]);
 
-  const updateData = async data => {
+  const updateData = async () => {
     if (!itemData || !itemData.id) {
       console.log('Помилка: немає itemData.id для редагування');
       return;
     }
-    if (!data || !data.name) {
-      console.log('Помилка: data або data.name не визначені');
-      return;
-    }
+    const key = dateToKey(date);
     try {
-      await updateNoteSection(itemData.id, data.name);
+      if (await noteSectionNameExists(key, itemData.id)) {
+        ToastAndroid.show('Така група вже є', ToastAndroid.SHORT);
+        return;
+      }
+      await updateNoteSection(itemData.id, key);
       ToastAndroid.show('Запис оновлено!', ToastAndroid.SHORT);
       navigation.goBack();
     } catch (error) {
       console.log('Помилка оновлення note_section:', error);
       ToastAndroid.show('Запис не оновлено!', ToastAndroid.SHORT);
     }
-  };
-
-  const {
-    control,
-    handleSubmit,
-    formState: {errors},
-  } = useForm({
-    resolver: yupResolver(schema),
-    defaultValues: {name: itemData?.name || ''},
-  });
-
-  const fieldLabels = {
-    name: 'Назва групи',
   };
 
   return (
@@ -99,44 +82,29 @@ const NotesSectionEdit = () => {
           />
         </View>
         <View style={styles.bodyPageContainer}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{flexGrow: 1, justifyContent: 'center'}}>
-            <View style={{marginBottom: 10}}>
-              <Controller
-                control={control}
-                name="name"
-                render={({field: {onChange, onBlur, value}}) => (
-                  <View style={styles.inputContainer}>
-                    <Text style={[styles.label, {color: cLabelText}]}>
-                      {fieldLabels.name}
-                    </Text>
-                    <TextInput
-                      placeholder={'Введіть назву групи'}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value ? value.toString() : ''}
-                      style={[
-                        styles.input,
-                        {backgroundColor: cInputBg, color: cInputText},
-                      ]}
-                    />
-                    {errors.name && (
-                      <Text
-                        style={[
-                          styles.inputError,
-                          {color: 'red', fontSize: 12},
-                        ]}>
-                        {errors.name.message}
-                      </Text>
-                    )}
-                  </View>
-                )}
-              />
-            </View>
-          </ScrollView>
+          <View style={styles.inputContainer}>
+            <Text style={[styles.label, {color: cLabelText}]}>Дата групи</Text>
+            <TouchableOpacity
+              onPress={() => setShowPicker(true)}
+              style={[styles.input, {backgroundColor: cInputBg}]}>
+              <Text style={{color: cInputText, fontSize: 16}}>
+                {dateToKey(date)}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {showPicker && (
+            <DateTimePicker
+              value={date}
+              mode="date"
+              display="default"
+              onChange={(event, selected) => {
+                setShowPicker(false);
+                if (event.type === 'set' && selected) setDate(selected);
+              }}
+            />
+          )}
           <TouchableOpacity
-            onPress={handleSubmit(updateData)}
+            onPress={updateData}
             style={[styles.submitBtn, {backgroundColor: cBtnBg}]}>
             <Text
               style={[
@@ -179,6 +147,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 0.3,
     paddingLeft: 20,
+    justifyContent: 'center',
   },
   submitBtn: {
     width: '80%',
@@ -191,10 +160,6 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   label: {
-    gap: 20,
-  },
-  inputError: {
-    gap: 20,
-    marginTop: 5,
+    marginBottom: 4,
   },
 });

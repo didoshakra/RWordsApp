@@ -1,34 +1,28 @@
-//NotesSectionAdd.js/ Додавання групи (note_section) — для нотаток
-// Аналог SectionsAdd.js, але без поля img (note_section: id, pn, name)
+//NotesSectionAdd.js/ Додавання групи (note_section) — група це дата РРРР-ММ-ДД
 
-import React, {useContext, useEffect} from 'react';
+import React, {useContext, useEffect, useState} from 'react';
 import {
   View,
-  TextInput,
   TouchableOpacity,
   Text,
   StyleSheet,
   StatusBar,
   ToastAndroid,
-  ScrollView,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {useForm, Controller} from 'react-hook-form';
-import {yupResolver} from '@hookform/resolvers/yup';
-import * as yup from 'yup';
 import {useNavigation} from '@react-navigation/native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import {ThemeContext} from '@/context/ThemeContext';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import changeNavigationBarColor from 'react-native-navigation-bar-color';
 
-import {createNoteSection} from '@/db/notes/noteActions';
-
-const schema = yup.object().shape({
-  name: yup.string().min(1, 'Мінімум 1 символ').required("Обов'язкове поле"),
-});
+import {createNoteSection, noteSectionNameExists} from '@/db/notes/noteActions';
+import {dateToKey} from '@/db/notes/dateKey';
 
 const NotesSectionAdd = () => {
   const navigation = useNavigation();
+  const [date, setDate] = useState(new Date());
+  const [showPicker, setShowPicker] = useState(false);
 
   //   Колір
   const {sizes, getColorScheme, isDarkMode} = useContext(ThemeContext);
@@ -51,32 +45,20 @@ const NotesSectionAdd = () => {
     changeNavigationBarColor(cPageBorderBg, !isDarkMode);
   }, [cPageBorderBg, isDarkMode]);
 
-  const addData = async data => {
-    if (!data || !data.name) {
-      console.log('Помилка: data або data.name не визначені');
-      return;
-    }
+  const addData = async () => {
+    const key = dateToKey(date);
     try {
-      await createNoteSection(data.name);
+      if (await noteSectionNameExists(key)) {
+        ToastAndroid.show('Така група вже є', ToastAndroid.SHORT);
+        return;
+      }
+      await createNoteSection(key);
       ToastAndroid.show('Запис додано!', ToastAndroid.SHORT);
       navigation.goBack();
     } catch (error) {
       console.log('Помилка додавання note_section:', error);
       ToastAndroid.show('Запис не додано!', ToastAndroid.SHORT);
     }
-  };
-
-  const {
-    control,
-    handleSubmit,
-    formState: {errors},
-  } = useForm({
-    resolver: yupResolver(schema),
-    defaultValues: {name: ''},
-  });
-
-  const fieldLabels = {
-    name: 'Назва групи',
   };
 
   return (
@@ -93,44 +75,29 @@ const NotesSectionAdd = () => {
           />
         </View>
         <View style={styles.bodyPageContainer}>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{flexGrow: 1, justifyContent: 'center'}}>
-            <View style={{marginBottom: 10}}>
-              <Controller
-                control={control}
-                name="name"
-                render={({field: {onChange, onBlur, value}}) => (
-                  <View style={styles.inputContainer}>
-                    <Text style={[styles.label, {color: cLabelText}]}>
-                      {fieldLabels.name}
-                    </Text>
-                    <TextInput
-                      placeholder={'Введіть назву групи'}
-                      onBlur={onBlur}
-                      onChangeText={onChange}
-                      value={value ? value.toString() : ''}
-                      style={[
-                        styles.input,
-                        {backgroundColor: cInputBg, color: cInputText},
-                      ]}
-                    />
-                    {errors.name && (
-                      <Text
-                        style={[
-                          styles.inputError,
-                          {color: 'red', fontSize: 12},
-                        ]}>
-                        {errors.name.message}
-                      </Text>
-                    )}
-                  </View>
-                )}
-              />
-            </View>
-          </ScrollView>
+          <View style={styles.inputContainer}>
+            <Text style={[styles.label, {color: cLabelText}]}>Дата групи</Text>
+            <TouchableOpacity
+              onPress={() => setShowPicker(true)}
+              style={[styles.input, {backgroundColor: cInputBg}]}>
+              <Text style={{color: cInputText, fontSize: 16}}>
+                {dateToKey(date)}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {showPicker && (
+            <DateTimePicker
+              value={date}
+              mode="date"
+              display="default"
+              onChange={(event, selected) => {
+                setShowPicker(false);
+                if (event.type === 'set' && selected) setDate(selected);
+              }}
+            />
+          )}
           <TouchableOpacity
-            onPress={handleSubmit(addData)}
+            onPress={addData}
             style={[styles.submitBtn, {backgroundColor: cBtnBg}]}>
             <Text
               style={[
@@ -173,6 +140,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 0.3,
     paddingLeft: 20,
+    justifyContent: 'center',
   },
   submitBtn: {
     width: '80%',
@@ -185,10 +153,6 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   label: {
-    gap: 20,
-  },
-  inputError: {
-    gap: 20,
-    marginTop: 5,
+    marginBottom: 4,
   },
 });

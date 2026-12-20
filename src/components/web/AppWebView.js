@@ -9,6 +9,7 @@ import React, {useRef} from 'react';
 import {View, Alert} from 'react-native';
 import {WebView} from 'react-native-webview';
 import {importJSON} from './importJSON';
+import {markNotesPushed, applyNotesPull} from '@/db/notes/noteActions';
 
 const SITE_URL = 'https://rwords.vercel.app';
 
@@ -73,6 +74,9 @@ export default function AppWebView({
     ? `${SITE_URL}/auth/app?flow=export`
     : `${SITE_URL}${path}`;
 
+  const notesSync = route?.params?.notesSync; // 'push' | 'pull'
+  const notesPayload = route?.params?.notesPayload;
+
   const sendToWeb = typeAndPayload => {
     const msg = JSON.stringify(typeAndPayload);
     webviewRef.current?.injectJavaScript(`
@@ -90,13 +94,52 @@ export default function AppWebView({
       switch (data.type) {
         // Сайт підтвердив авторизацію → надсилаємо слова (RN -> WEB, експорт із застосунку)
         case 'rwords-auth-ok': {
-          sendToWeb({
-            type: 'rwords-app-to-site',
-            payload: {
-              words: selectedWords,
-              topicName: topicName,
-            },
-          });
+          if (notesSync === 'push') {
+            sendToWeb({type: 'rwords-notes-push', payload: notesPayload});
+          } else if (!notesSync) {
+            sendToWeb({
+              type: 'rwords-app-to-site',
+              payload: {
+                words: selectedWords,
+                topicName: topicName,
+              },
+            });
+          }
+          break;
+        }
+
+        case 'rwords-notes-pushed': {
+          markNotesPushed(data.done, notesPayload)
+            .then(c => {
+              const rej = data.rejected
+                ? `\nНе прийнято сайтом: ${data.rejected}`
+                : '';
+              Alert.alert(
+                'Готово!',
+                `Відправлено: тем ${c.themes}, нотаток ${c.notes}${rej}`,
+                [{text: 'OK', onPress: close}],
+              );
+            })
+            .catch(err => {
+              console.error('markNotesPushed:', err);
+              Alert.alert('Помилка', 'Не вдалося позначити відправлені записи');
+            });
+          break;
+        }
+
+        case 'rwords-notes-pull': {
+          applyNotesPull(data.payload)
+            .then(r => {
+              Alert.alert(
+                'Готово!',
+                `Додано: ${r.added}\nОновлено: ${r.updated}\nПрибрано: ${r.removed}`,
+                [{text: 'OK', onPress: close}],
+              );
+            })
+            .catch(err => {
+              console.error('applyNotesPull:', err);
+              Alert.alert('Помилка', 'Не вдалося імпортувати нотатки');
+            });
           break;
         }
 

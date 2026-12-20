@@ -58,7 +58,10 @@ function ResizeDock({
   cBtnOn,
 }) {
   if (!open || !column) return null;
-  const btnStyle = [styles.resBtn, {backgroundColor: cBtnBg, borderColor: cBorder}];
+  const btnStyle = [
+    styles.resBtn,
+    {backgroundColor: cBtnBg, borderColor: cBorder},
+  ];
   return (
     <View
       style={[styles.resizeDock, {backgroundColor: cBg, borderColor: cBorder}]}>
@@ -110,6 +113,7 @@ const TableViewLevels = ({
   onAddSection,
   onEditSection,
   onDeleteSection,
+  onToggleThemeFlag, // (theme) — тап на зірку в заголовку теми
   onOpenRule, // Для правил rele_id
   openRuleField, // Для правил rele_id
   onToggleFlag, // (id, accessor, newValue) — тап на зірку/прапорець у рядку
@@ -140,6 +144,9 @@ const TableViewLevels = ({
   const cErrorBg = colors.errorBG;
   const cError = colors.errorOn;
   const cOverlay = colors.eclipBg;
+  const cLink = colors.link;
+  const cWarn = colors.warningOn;
+  const cHeaderBg = scheme.headerBg;
 
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedRowsData, setSelectedRowsData] = useState([]); // ← масив об'єктів
@@ -380,6 +387,49 @@ const TableViewLevels = ({
   const hasSelectedRows = selectedRows.length > 0;
   const hasOneSelectedRow = selectedRows.length === 1;
 
+  // ❗ має сенс лише там, де є колонка перекладу (у нотатках її нема)
+  const hasTranslationCol = columns.some(c => c.accessor === 'translation');
+
+  // Числа для нижнього вікна довгого тапа
+  const menuStats = useMemo(() => {
+    if (!isMenuVisible || !selectedItem?.data) return null;
+    const isNotFilled = w => !w.word?.trim() || !w.translation?.trim();
+
+    if (selectedItem.type === 'topic') {
+      const words = data.filter(w => w.topic_id === selectedItem.data.id);
+      return {
+        topics: null,
+        selectedTopics: 0,
+        total: words.length,
+        selected: words.filter(w => selectedRowsSet.has(w.id)).length,
+        notFilled: hasTranslationCol ? words.filter(isNotFilled).length : 0,
+      };
+    }
+
+    const topics = dataLevel1.filter(
+      t => t.section_id === selectedItem.data.id,
+    );
+    const topicIds = new Set(topics.map(t => t.id));
+    const words = data.filter(w => topicIds.has(w.topic_id));
+    const selectedTopics = topics.filter(t =>
+      data.some(w => w.topic_id === t.id && selectedRowsSet.has(w.id)),
+    ).length;
+    return {
+      topics: topics.length,
+      selectedTopics,
+      total: words.length,
+      selected: words.filter(w => selectedRowsSet.has(w.id)).length,
+      notFilled: hasTranslationCol ? words.filter(isNotFilled).length : 0,
+    };
+  }, [
+    isMenuVisible,
+    selectedItem,
+    data,
+    dataLevel1,
+    selectedRowsSet,
+    hasTranslationCol,
+  ]);
+
   // --- Модальне меню (довгий тап на темі/секції) ---
   const handleAdd = () => {
     setMenuVisible(false);
@@ -411,18 +461,9 @@ const TableViewLevels = ({
         selectedRowsSet.has(id),
       ).length;
       const totalCount = allWordIds.length;
-      const topicsCount = section.topics?.length ?? 0;
-      const selectedTopicsCount = (section.topics ?? []).filter(t =>
-        data
-          .filter(w => w.topic_id === t.id)
-          .some(w => selectedRowsSet.has(w.id)),
-      ).length;
-      const notFilled = (section.wordIds ?? []).filter(id => {
-        const w = data.find(w => w.id === id);
-        return w && (!w.word?.trim() || !w.translation?.trim());
-      }).length;
       const allSelected = selectedCount === totalCount && totalCount > 0;
       const anySelected = selectedCount > 0 && !allSelected;
+      const flagCount = (section.topics ?? []).filter(t => t.flag).length;
 
       let checkboxIcon = 'check-box-outline-blank';
       if (allSelected) checkboxIcon = 'check-box';
@@ -439,7 +480,8 @@ const TableViewLevels = ({
             }
             style={{
               backgroundColor: cSectionBg,
-              paddingHorizontal: 2,
+              paddingLeft: 4,
+              paddingRight: 2,
               paddingVertical: 2,
               flexDirection: 'row',
               alignItems: 'center',
@@ -471,29 +513,51 @@ const TableViewLevels = ({
                 color={allSelected ? cItemOnAct : cItemOn}
               />
             </Pressable>
-            <Text style={{fontWeight: '800', color: cSectionOn, fontSize: 14}}>
-              {`${isExpanded ? '▲' : '▼'} `}
-              <Text style={{color: cSectionOn}}>
-                Гр:({topicsCount}
-                {selectedTopicsCount > 0
-                  ? `✔️${selectedTopicsCount}`
-                  : null}){' '}
-              </Text>
-              <Text style={{color: cSectionOn}}>
-                (📋{totalCount}
-                {selectedCount > 0 ? <Text>{`✔️${selectedCount}`}</Text> : null}
-                {notFilled > 0 ? (
-                  <Text style={{color: 'red'}}>{`❗${notFilled}`}</Text>
-                ) : null}
-                )
-              </Text>
-              {`${section.title}`}
+            {flagCount > 0 && (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  marginRight: 4,
+                }}>
+                <View style={{width: 18, alignItems: 'center'}}>
+                  <MaterialIcons name="star" size={16} color={cWarn} />
+                </View>
+                {flagCount > 1 && (
+                  <Text
+                    style={{
+                      color: cSectionOn,
+                      fontSize: 12,
+                      fontWeight: '700',
+                    }}>
+                    {flagCount}
+                  </Text>
+                )}
+              </View>
+            )}
+            <Text
+              style={{
+                fontWeight: '800',
+                color: cSectionOn,
+                fontSize: 14,
+                flex: 1,
+              }}
+              numberOfLines={1}>
+              {`${isExpanded ? '▲' : '▼'} Гр: ${section.title}`}
             </Text>
           </TouchableOpacity>
         </View>
       );
     },
-    [expandedLevel2, selectedRowsSet],
+    [
+      expandedLevel2,
+      selectedRowsSet,
+      cSectionBg,
+      cSectionOn,
+      cItemOn,
+      cItemOnAct,
+      cWarn,
+    ],
   );
 
   // --- Спільний рендер вмісту одного рядка даних (чекбокс, іконка правила,
@@ -509,7 +573,7 @@ const TableViewLevels = ({
         const targetIdx = idx + moveOffset;
 
         if (item.id === word.id) {
-          moveMarker = <Text style={{color: 'orange', fontSize: 16}}>⮞</Text>;
+          moveMarker = <Text style={{color: cWarn, fontSize: 16}}>⮞</Text>;
         } else if (item.topic_id === word.topic_id) {
           const itemGroupKey =
             item.group_key && item.group_key.trim()
@@ -525,13 +589,13 @@ const TableViewLevels = ({
             itemGroupIdx === targetIdx &&
             groupItems[0]?.id === item.id
           ) {
-            moveMarker = <Text style={{color: 'orange', fontSize: 16}}>▲</Text>;
+            moveMarker = <Text style={{color: cWarn, fontSize: 16}}>▲</Text>;
           } else if (
             moveOffset > 0 &&
             itemGroupIdx === targetIdx &&
             groupItems[groupItems.length - 1]?.id === item.id
           ) {
-            moveMarker = <Text style={{color: 'orange', fontSize: 16}}>▼</Text>;
+            moveMarker = <Text style={{color: cWarn, fontSize: 16}}>▼</Text>;
           }
         }
       }
@@ -558,7 +622,7 @@ const TableViewLevels = ({
               <MaterialCommunityIcons
                 name="book-open-page-variant-outline"
                 size={18}
-                color="red" // тимчасово захардкодь
+                color={cError} // тимчасово захардкодь
               />
             </TouchableOpacity>
           ) : null}
@@ -609,7 +673,7 @@ const TableViewLevels = ({
                   <MaterialIcons
                     name={isOn ? 'star' : 'star-border'}
                     size={20}
-                    color={isOn ? '#f5a623' : cItemOn}
+                    color={isOn ? cWarn : cItemOn}
                   />
                 </TouchableOpacity>
               );
@@ -634,7 +698,7 @@ const TableViewLevels = ({
                     style={[
                       styles.rowText,
                       {
-                        color: '#1a73e8',
+                        color: cLink,
                         fontWeight: '700',
                         textDecorationLine: 'underline',
                         lineHeight: 20,
@@ -646,6 +710,37 @@ const TableViewLevels = ({
                 </TouchableOpacity>
               );
             }
+            if (column.type === 'done') {
+              const isOn = !!value;
+              return (
+                <TouchableOpacity
+                  key={column.accessor}
+                  onPress={() =>
+                    onToggleFlag?.(item.id, column.accessor, !isOn)
+                  }
+                  hitSlop={{
+                    top: 10,
+                    bottom: 10,
+                    left: 10,
+                    right: 10,
+                  }}
+                  style={[
+                    {
+                      width: columnWidths[column.accessor] || column.width,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      height: '100%',
+                    },
+                    column.styleCell,
+                  ]}>
+                  <MaterialIcons
+                    name={isOn ? 'check-circle' : 'radio-button-unchecked'}
+                    size={20}
+                    color={isOn ? cItemOnAct : cItemOn}
+                  />
+                </TouchableOpacity>
+              );
+            }
             if (column.type === 'know') content = value ? '👍' : '';
             else if (column.type === 'boolean') content = value ? '✔' : '';
             else if (column.type === 'date')
@@ -654,9 +749,20 @@ const TableViewLevels = ({
               content = value != null ? Math.floor(value) : '-';
             else content = value;
 
+            const isTextCol = !column.type || column.type === 'text';
+            const canPreview =
+              isTextCol && typeof value === 'string' && value.trim().length > 0;
+
             return (
-              <View
+              <Pressable
                 key={column.accessor}
+                onPress={() => handleRowPress(item)}
+                onLongPress={
+                  canPreview
+                    ? () => setPreviewModal({visible: true, text: value})
+                    : undefined
+                }
+                delayLongPress={400}
                 style={[
                   {
                     width: columnWidths[column.accessor] || column.width,
@@ -674,12 +780,13 @@ const TableViewLevels = ({
                     {
                       color: isWordSelected ? cItemOnAct : cItemOn,
                       lineHeight: 20,
+                      opacity: item.done ? 0.45 : 1,
                     },
                     column.styleCellText,
                   ]}>
                   {content}
                 </Text>
-              </View>
+              </Pressable>
             );
           })}
         </>
@@ -697,6 +804,10 @@ const TableViewLevels = ({
       onOpenRule,
       openRuleField,
       onCellPress,
+      cError,
+      cWarn,
+      cLink,
+      handleRowPress,
     ],
   );
 
@@ -709,13 +820,6 @@ const TableViewLevels = ({
       return (
         <Pressable
           onPress={() => handleRowPress(item)}
-          onLongPress={() => {
-            const text = item.word || item.title || item.translation || '';
-            if (text.length > 0) {
-              setPreviewModal({visible: true, text});
-            }
-          }}
-          delayLongPress={400}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -745,10 +849,6 @@ const TableViewLevels = ({
     ({item: topic}) => {
       const words = topic.words || [];
       const allWordIds = words.map(w => w.id);
-      const selectedCount = allWordIds.filter(id =>
-        selectedRowsSet.has(id),
-      ).length;
-      const totalCount = allWordIds.length;
       const allSelected = allWordIds.every(id => selectedRowsSet.has(id));
       const anySelected = allWordIds.some(id => selectedRowsSet.has(id));
 
@@ -795,6 +895,22 @@ const TableViewLevels = ({
                   color={allSelected || anySelected ? cItemOnAct : cItemOn}
                 />
               </Pressable>
+
+              {onToggleThemeFlag && (
+                <Pressable
+                  onPress={() => {
+                    if (topic.origin !== 'site') onToggleThemeFlag(topic);
+                  }}
+                  hitSlop={{top: 12, bottom: 12, left: 6, right: 6}}
+                  style={{width: 18, alignItems: 'center', marginRight: 4}}>
+                  <MaterialIcons
+                    name={topic.flag ? 'star' : 'star-border'}
+                    size={16}
+                    color={topic.flag ? cWarn : cLevel1On}
+                    style={{opacity: topic.flag ? 1 : 0.45}}
+                  />
+                </Pressable>
+              )}
               <TouchableOpacity
                 onPress={() =>
                   setExpandedLevel1(prev => ({
@@ -809,27 +925,9 @@ const TableViewLevels = ({
                 delayLongPress={500}
                 style={{flex: 1}}>
                 <Text
-                  style={{fontWeight: '800', color: cLevel1On, fontSize: 14}}>
-                  {`${isExpanded ? '▲' : '▼'} `}
-                  <Text style={{color: cLevel1On}}>
-                    Те:(📋{totalCount}
-                    {selectedCount > 0 ? (
-                      <Text
-                        style={{
-                          color: cLevel1On,
-                        }}>{` ✔️${selectedCount}`}</Text>
-                    ) : null}
-                    {(() => {
-                      const notFilled = words.filter(
-                        w => !w.word?.trim() || !w.translation?.trim(),
-                      ).length;
-                      return notFilled > 0 ? (
-                        <Text style={{color: 'red'}}>{` ❗${notFilled}`}</Text>
-                      ) : null;
-                    })()}
-                    )
-                  </Text>
-                  {` ${topic.title}`}
+                  style={{fontWeight: '800', color: cLevel1On, fontSize: 14}}
+                  numberOfLines={1}>
+                  {`${isExpanded ? '▲' : '▼'} Те: ${topic.title}`}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -850,13 +948,6 @@ const TableViewLevels = ({
                 return (
                   <Pressable
                     onPress={() => handleRowPress(item)}
-                    onLongPress={() => {
-                      const text = item.word || item.translation || '';
-                      if (text.length > 0) {
-                        setPreviewModal({visible: true, text});
-                      }
-                    }}
-                    delayLongPress={400}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -895,6 +986,9 @@ const TableViewLevels = ({
       cSectionOn,
       cItemOn,
       cItemOnAct,
+      cError,
+      onToggleThemeFlag,
+      cWarn,
     ],
   );
   // Якщо showPlayer — рендеримо тільки WordPlayerBar на весь екран
@@ -915,7 +1009,7 @@ const TableViewLevels = ({
       {/* Заголовок сторінки */}
       <View style={styles.pageHeadContainer}>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-          <Text>✅ {selectedRows.length}</Text>
+          <Text style={{color: cTableTitleText}}>✅ {selectedRows.length}</Text>
         </View>
         <Text
           style={[
@@ -925,7 +1019,7 @@ const TableViewLevels = ({
           {title}
         </Text>
         <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-          <Text>📄 {data.length}</Text>
+          <Text style={{color: cTableTitleText}}>📄 {data.length}</Text>
         </View>
       </View>
       {/* Таблиця */}
@@ -936,7 +1030,11 @@ const TableViewLevels = ({
           contentContainerStyle={{flexGrow: 1}}>
           <View style={{flex: 1}}>
             {/* Шапка таблиці */}
-            <View style={styles.tableHeadRow}>
+            <View
+              style={[
+                styles.tableHeadRow,
+                {backgroundColor: cHeaderBg, borderColor: cBorder},
+              ]}>
               {(() => {
                 const allIds = data.map(d => d.id);
                 const selectedCount = allIds.filter(id =>
@@ -990,6 +1088,7 @@ const TableViewLevels = ({
                       width: columnWidths[col.accessor] || col.width,
                       position: 'relative',
                       overflow: 'visible',
+                      borderColor: cBorder,
                     },
                   ]}>
                   <View style={[styles.headerTextContainer, col.styleHeadCell]}>
@@ -1016,7 +1115,7 @@ const TableViewLevels = ({
                       top: 0,
                       bottom: 0,
                       zIndex: 2,
-                      backgroundColor: 'rgba(0,0,255,0.07)',
+                      backgroundColor: cBorder + '33',
                       justifyContent: 'center',
                       alignItems: 'flex-end',
                       borderRadius: 8,
@@ -1365,7 +1464,7 @@ const TableViewLevels = ({
         animationType="slide"
         onRequestClose={() => setPreviewModal({visible: false, text: ''})}>
         <TouchableOpacity
-          style={{flex: 1, backgroundColor: 'rgba(0,0,0,0.3)'}}
+          style={{flex: 1, backgroundColor: cOverlay}}
           onPress={() => setPreviewModal({visible: false, text: ''})}
         />
         <View
@@ -1375,29 +1474,20 @@ const TableViewLevels = ({
             left: 0,
             right: 0,
             height: '70%',
-            backgroundColor: 'white',
+            backgroundColor: cModalBg,
             borderTopLeftRadius: 12,
             borderTopRightRadius: 12,
             padding: 16,
           }}>
           <ScrollView style={{flex: 1}}>
-            <Text
-              style={{
-                fontSize: 16,
-                lineHeight: 24,
-                color: '#1a73e8',
-                fontWeight: 'bold',
-              }}>
-              {previewModal.text.split('\n')[0]}
-            </Text>
-            <Text style={{fontSize: 16, lineHeight: 24}}>
-              {previewModal.text.split('\n').slice(1).join('\n')}
+            <Text style={{fontSize: 16, lineHeight: 24, color: cModalOn}}>
+              {previewModal.text}
             </Text>
           </ScrollView>
           <TouchableOpacity
-            style={[styles.cancelBtn, {marginTop: 12}]}
+            style={[styles.cancelBtn, {marginTop: 12, backgroundColor: cBtnBg}]}
             onPress={() => setPreviewModal({visible: false, text: ''})}>
-            <Text style={styles.cancelText}>Закрити</Text>
+            <Text style={[styles.cancelText, {color: cBtnText}]}>Закрити</Text>
           </TouchableOpacity>
         </View>
       </Modal>
@@ -1407,42 +1497,119 @@ const TableViewLevels = ({
         transparent
         animationType="slide"
         onRequestClose={() => setMenuVisible(false)}>
-        <Pressable style={styles.overlay} onPress={() => setMenuVisible(false)}>
-          <View style={styles.menuContainer}>
-            <View style={styles.header}>
-              <Text style={styles.headerTitle}>
-                Дії з {selectedItem?.type === 'topic' ? 'темою' : 'секцією'}
-              </Text>
-              <Text style={styles.modalSubtitle}>
+        <Pressable
+          style={[styles.overlay, {backgroundColor: cOverlay}]}
+          onPress={() => setMenuVisible(false)}>
+          <View style={[styles.menuContainer, {backgroundColor: cModalBg}]}>
+            <View style={[styles.header, {alignItems: 'stretch'}]}>
+              <Text
+                style={[styles.headerTitle, {color: cModalOn}]}
+                numberOfLines={2}>
                 {selectedItem?.data
                   ? `${selectedItem.type === 'topic' ? 'Тема' : 'Секція'}: ${
                       selectedItem.data.title
                     }`
                   : ''}
               </Text>
+              {menuStats && (
+                <View style={styles.statsBox}>
+                  {menuStats.topics != null && (
+                    <View style={styles.statsRow}>
+                      <MaterialCommunityIcons
+                        name="folder-outline"
+                        size={18}
+                        color={cModalOn}
+                      />
+                      <Text style={[styles.statsText, {color: cModalOn}]}>
+                        {`Тем: ${menuStats.topics}`}
+                      </Text>
+                      <MaterialCommunityIcons
+                        name="check-circle-outline"
+                        size={18}
+                        color={cItemOnAct}
+                        style={styles.statsGap}
+                      />
+                      <Text style={[styles.statsText, {color: cModalOn}]}>
+                        {`вибрано: ${menuStats.selectedTopics}`}
+                      </Text>
+                    </View>
+                  )}
+                  <View style={styles.statsRow}>
+                    <MaterialCommunityIcons
+                      name="format-list-bulleted"
+                      size={18}
+                      color={cModalOn}
+                    />
+                    <Text style={[styles.statsText, {color: cModalOn}]}>
+                      {`${hasTranslationCol ? 'Слів' : 'Записів'}: ${
+                        menuStats.total
+                      }`}
+                    </Text>
+                    <MaterialCommunityIcons
+                      name="check-circle-outline"
+                      size={18}
+                      color={cItemOnAct}
+                      style={styles.statsGap}
+                    />
+                    <Text style={[styles.statsText, {color: cModalOn}]}>
+                      {`вибрано: ${menuStats.selected}`}
+                    </Text>
+                  </View>
+                  {menuStats.notFilled > 0 && (
+                    <View style={styles.statsRow}>
+                      <MaterialCommunityIcons
+                        name="alert-circle-outline"
+                        size={18}
+                        color={cError}
+                      />
+                      <Text style={[styles.statsText, {color: cError}]}>
+                        {`Без слова чи перекладу: ${menuStats.notFilled}`}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              )}
+              {selectedItem?.type === 'topic' &&
+                !!selectedItem.data?.comment && (
+                  <View style={[styles.statsRow, {marginTop: 10}]}>
+                    <MaterialCommunityIcons
+                      name="comment-text-outline"
+                      size={18}
+                      color={cModalOn}
+                    />
+                    <Text
+                      style={[styles.statsText, {color: cModalOn, flex: 1}]}>
+                      {selectedItem.data.comment}
+                    </Text>
+                  </View>
+                )}
             </View>
             <View style={styles.buttonRow}>
               <TouchableOpacity style={styles.actionBtn} onPress={handleAdd}>
                 <MaterialIcons
                   name="add-circle-outline"
                   size={28}
-                  color="green"
+                  color={cItemOnAct}
                 />
-                <Text style={styles.btnText}>Додати</Text>
+                <Text style={[styles.btnText, {color: cModalOn}]}>Додати</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={handleEdit}>
-                <MaterialIcons name="edit" size={28} color="orange" />
-                <Text style={styles.btnText}>Редагувати</Text>
+                <MaterialIcons name="edit" size={28} color={cItemOnAct} />
+                <Text style={[styles.btnText, {color: cModalOn}]}>
+                  Редагувати
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.actionBtn} onPress={handleDelete}>
-                <MaterialIcons name="delete-outline" size={28} color="red" />
-                <Text style={[styles.btnText, {color: 'red'}]}>Видалити</Text>
+                <MaterialIcons name="delete-outline" size={28} color={cError} />
+                <Text style={[styles.btnText, {color: cError}]}>Видалити</Text>
               </TouchableOpacity>
             </View>
             <TouchableOpacity
-              style={styles.cancelBtn}
+              style={[styles.cancelBtn, {backgroundColor: cBtnBg}]}
               onPress={() => setMenuVisible(false)}>
-              <Text style={styles.cancelText}>Скасувати</Text>
+              <Text style={[styles.cancelText, {color: cBtnText}]}>
+                Скасувати
+              </Text>
             </TouchableOpacity>
           </View>
         </Pressable>
@@ -1573,17 +1740,25 @@ const styles = StyleSheet.create({
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.3)',
     justifyContent: 'flex-end',
   },
   menuContainer: {
-    backgroundColor: 'white',
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     paddingTop: 16,
     paddingBottom: 24,
     paddingHorizontal: 20,
     elevation: 8,
+  },
+  modalSubtitle: {
+    fontSize: 14,
+    marginTop: 4,
+    opacity: 0.7,
+  },
+  cancelBtn: {
+    marginTop: 8,
+    paddingVertical: 12,
+    borderRadius: 8,
   },
   header: {
     marginBottom: 16,
@@ -1593,11 +1768,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
   },
-  modalSubtitle: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 4,
-  },
+
   buttonRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
@@ -1607,12 +1778,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
   },
-  cancelBtn: {
-    marginTop: 8,
-    paddingVertical: 12,
-    borderRadius: 8,
-    backgroundColor: '#eee',
-  },
+
   cancelText: {
     fontSize: 16,
     textAlign: 'center',
@@ -1676,6 +1842,21 @@ const styles = StyleSheet.create({
   moveModeOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    // backgroundColor: 'rgba(0,0,0,0.4)' — НЕ МАЄ БУТИ!
+  },
+  statsBox: {
+    marginTop: 10,
+    alignItems: 'flex-start',
+    gap: 4,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  statsGap: {
+    marginLeft: 12,
+  },
+  statsText: {
+    fontSize: 14,
   },
 });

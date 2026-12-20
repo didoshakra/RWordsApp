@@ -36,7 +36,7 @@ import AudioRecorderPlayer from 'react-native-audio-recorder-player';
 import {PERMISSIONS, request, check, RESULTS} from 'react-native-permissions';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import Lucide from 'react-native-vector-icons/Lucide';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import NoteRecorderHelp from './NoteRecorderHelp';
 import {ThemeContext} from '@/context/ThemeContext';
 
@@ -45,11 +45,12 @@ import {
   createNoteTheme,
   getThemeById,
   getThemesBySection,
+  getNotesByTheme,
+  updateNoteTheme,
   getLatestThemeBySection,
   addNote,
   updateNote,
   deleteNote,
-  getNotesByTheme,
 } from '../../db/notes/noteActions';
 
 const API_BASE_URL = 'https://rwords.vercel.app/api';
@@ -120,6 +121,9 @@ const NoteRecorderScreen = () => {
   const [sectionId, setSectionId] = useState(null);
   const [themesToday, setThemesToday] = useState([]);
   const [showThemePicker, setShowThemePicker] = useState(false);
+  const [editingThemeId, setEditingThemeId] = useState(null);
+  const [editingThemeName, setEditingThemeName] = useState('');
+  const [editingThemeSection, setEditingThemeSection] = useState(null);
 
   const [stage, setStage] = useState(STAGE.IDLE);
   const [draftText, setDraftText] = useState('');
@@ -464,6 +468,44 @@ const NoteRecorderScreen = () => {
     setShowThemePicker(false);
   };
 
+  const startEditTheme = async (id, name, secId) => {
+    try {
+      let sec = secId;
+      if (sec == null) {
+        const t = await getThemeById(id);
+        sec = t?.section_id ?? sectionIdRef.current;
+      }
+      setEditingThemeSection(sec);
+      setEditingThemeName(name);
+      setEditingThemeId(id);
+    } catch (e) {
+      Alert.alert('Помилка', e.message);
+    }
+  };
+
+  const cancelEditTheme = () => {
+    setEditingThemeId(null);
+    setEditingThemeName('');
+  };
+
+  const saveEditTheme = async () => {
+    const name = editingThemeName.trim();
+    if (!name) {
+      ToastAndroid.show('Назва не може бути порожньою', ToastAndroid.SHORT);
+      return;
+    }
+    try {
+      await updateNoteTheme(editingThemeId, editingThemeSection, name);
+      setThemesToday(prev =>
+        prev.map(t => (t.id === editingThemeId ? {...t, name} : t)),
+      );
+      if (editingThemeId === themeIdRef.current) setThemeName(name);
+      cancelEditTheme();
+    } catch (e) {
+      Alert.alert('Помилка перейменування', e.message);
+    }
+  };
+
   // Назва автотеми: «17.12 14:30 перші слова»
   const makeAutoThemeName = text => {
     const d = new Date();
@@ -547,8 +589,7 @@ const NoteRecorderScreen = () => {
     }
   };
 
-  const showManualAddBtn =
-    !isAwaitingTheme && !isRecording && !isBusy && draftText.trim() !== '';
+  const showManualAddBtn = !isRecording && !isBusy && draftText.trim() !== '';
 
   const busyLabel = 'Розпізнаю...';
 
@@ -589,16 +630,52 @@ const NoteRecorderScreen = () => {
         {/* ── Шапка ── */}
         <View style={styles.langRow}>
           <Text style={[styles.headerTitle, {color: cНeaderOn}]}>Тема:</Text>
-          <TouchableOpacity
-            style={styles.headerTitleTouchable}
-            onPress={openThemePicker}
-            accessibilityLabel="Обрати іншу тему">
-            <Text
-              style={[styles.headerTitle, {color: cPageOn}]}
-              numberOfLines={1}>
-              {isAwaitingTheme ? 'Нова тема (створиться сама)' : themeName}
-            </Text>
-          </TouchableOpacity>
+          {editingThemeId != null &&
+          editingThemeId === themeId &&
+          !showThemePicker ? (
+            <>
+              <TextInput
+                style={[
+                  styles.themeEditInput,
+                  {color: cPageOn, borderColor: cOutputBorder},
+                ]}
+                value={editingThemeName}
+                onChangeText={setEditingThemeName}
+                autoFocus
+              />
+              <TouchableOpacity
+                onPress={saveEditTheme}
+                style={styles.noteIconBtn}>
+                <Ionicons name="checkmark" size={20} color={cPageOn} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={cancelEditTheme}
+                style={styles.noteIconBtn}>
+                <Ionicons name="close" size={20} color={cErrorOn} />
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity
+                style={styles.headerTitleTouchable}
+                onPress={openThemePicker}
+                accessibilityLabel="Обрати іншу тему">
+                <Text
+                  style={[styles.headerTitle, {color: cPageOn}]}
+                  numberOfLines={1}>
+                  {isAwaitingTheme ? 'Нова тема (створиться сама)' : themeName}
+                </Text>
+              </TouchableOpacity>
+              {!isAwaitingTheme && (
+                <TouchableOpacity
+                  onPress={() => startEditTheme(themeId, themeName)}
+                  style={styles.noteIconBtn}
+                  accessibilityLabel="Перейменувати тему">
+                  <Ionicons name="pencil" size={16} color={cLoadText} />
+                </TouchableOpacity>
+              )}
+            </>
+          )}
         </View>
 
         {/* ── Модалка налаштувань (пауза) ── */}
@@ -613,16 +690,11 @@ const NoteRecorderScreen = () => {
             </Text>
 
             <View style={styles.settingRow}>
-              <Lucide
-                name={autoRecognize ? 'timer' : 'timer-off'}
+              <Ionicons
+                name={autoRecognize ? 'hourglass-outline' : 'hourglass'}
                 size={22}
                 color={autoRecognize ? cIconOnAct : cIconOn}
               />
-              {/* <MaterialIcons
-                name={autoRecognize ? 'flash-auto' : 'flash-off'}
-                size={22}
-                color={autoRecognize ? cIconOnAct : cIconOn}
-              /> */}
               <Text style={[styles.settingRowLabel, {color: cPageOn}]}>
                 Авто-розпізнавання
               </Text>
@@ -703,18 +775,56 @@ const NoteRecorderScreen = () => {
 
             <ScrollView style={styles.themePickerScroll}>
               {themesToday.map(t => (
-                <TouchableOpacity
+                <View
                   key={t.id}
                   style={[
                     styles.themePickerRow,
+                    styles.themePickerRowInner,
                     {borderColor: cOutputBorder},
                     t.id === themeId && {backgroundColor: cActiveBg},
-                  ]}
-                  onPress={() => selectTheme(t)}>
-                  <Text style={[styles.themePickerRowText, {color: cPageOn}]}>
-                    {t.name}
-                  </Text>
-                </TouchableOpacity>
+                  ]}>
+                  {editingThemeId === t.id ? (
+                    <>
+                      <TextInput
+                        style={[
+                          styles.themeEditInput,
+                          {color: cPageOn, borderColor: cOutputBorder},
+                        ]}
+                        value={editingThemeName}
+                        onChangeText={setEditingThemeName}
+                        autoFocus
+                      />
+                      <TouchableOpacity
+                        onPress={saveEditTheme}
+                        style={styles.noteIconBtn}>
+                        <Ionicons name="checkmark" size={20} color={cPageOn} />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={cancelEditTheme}
+                        style={styles.noteIconBtn}>
+                        <Ionicons name="close" size={20} color={cErrorOn} />
+                      </TouchableOpacity>
+                    </>
+                  ) : (
+                    <>
+                      <TouchableOpacity
+                        style={{flex: 1}}
+                        onPress={() => selectTheme(t)}>
+                        <Text
+                          style={[styles.themePickerRowText, {color: cPageOn}]}>
+                          {t.name}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() =>
+                          startEditTheme(t.id, t.name, t.section_id)
+                        }
+                        style={styles.noteIconBtn}>
+                        <Ionicons name="pencil" size={16} color={cLoadText} />
+                      </TouchableOpacity>
+                    </>
+                  )}
+                </View>
               ))}
             </ScrollView>
 
@@ -751,9 +861,8 @@ const NoteRecorderScreen = () => {
                 saveSetting(KEY_AUTO_RECOGNIZE, next);
               }}
               accessibilityLabel="Авто-розпізнавання">
-              <MaterialIcons
-                name={autoRecognize ? 'flash-auto' : 'flash-off'}
-                // timer / timer-off
+              <Ionicons
+                name={autoRecognize ? 'hourglass-outline' : 'hourglass'}
                 size={22}
                 color={autoRecognize ? cIconOnAct : cIconOn}
               />
@@ -825,8 +934,20 @@ const NoteRecorderScreen = () => {
               placeholderTextColor={cLoadText}
             />
           </View>
-          const showManualAddBtn = !isRecording && !isBusy && draftText.trim()
-          !== '';
+          {showManualAddBtn && (
+            <TouchableOpacity
+              style={[
+                styles.actionBtn,
+                styles.confirmBtn,
+                {backgroundColor: cActiveBg, borderColor: cOutputBorder},
+              ]}
+              onPress={onManualAdd}>
+              <Text style={[styles.actionBtnText, {color: cPageOn}]}>
+                Додати
+              </Text>
+            </TouchableOpacity>
+          )}
+
           {/* ── Живий список пунктів ── */}
           {!isAwaitingTheme && (
             <ScrollView
@@ -994,12 +1115,6 @@ const styles = StyleSheet.create({
     gap: 32,
   },
 
-  micRowSideIcon: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   pulseSmall: {
     position: 'absolute',
     width: 72,
@@ -1028,6 +1143,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(128,128,128,0.15)',
   },
   busyRow: {flexDirection: 'row', alignItems: 'center', gap: 6},
+  busyRowCentered: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
   busyText: {fontSize: 12},
   draftContainer: {
     justifyContent: 'center',
@@ -1062,4 +1183,17 @@ const styles = StyleSheet.create({
   noteText: {flex: 1, fontSize: 15, lineHeight: 20},
   noteEditInput: {flex: 1, fontSize: 15, lineHeight: 20, padding: 0},
   noteIconBtn: {padding: 4},
+  themePickerRowInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  themeEditInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    fontSize: 15,
+  },
 });

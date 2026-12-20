@@ -13,6 +13,7 @@ import {
   Text,
   Modal,
   Platform,
+  TouchableOpacity,
 } from 'react-native';
 
 import {SafeAreaView} from 'react-native-safe-area-context';
@@ -20,13 +21,23 @@ import {useNavigation, useFocusEffect} from '@react-navigation/native';
 import changeNavigationBarColor from 'react-native-navigation-bar-color'; //змінити колір Navigation Bar
 
 import {ThemeContext} from '@/context/ThemeContext';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import TableViewLevels from '@/components/tables/TableViewLevels';
 // import NotesListLevelsHelpModal from './NotesListLevelsHelpModal';
 
 import {openDatabase} from '@/db/dbConfig';
 import {handleSQLError} from '@/db/dbUtils';
-import {updateNotesPn} from '@/db/notes/noteActions';
+import {
+  updateNotesPn,
+  deleteNotes,
+  deleteNoteTheme,
+  deleteNoteSection,
+  toggleThemeFlag,
+  toggleNoteDone,
+  updateNoteTheme,
+  collectNotesToPush,
+} from '@/db/notes/noteActions';
 
 const NotesListLevels = () => {
   const [tData, setTData] = useState([]); // нотатки
@@ -93,6 +104,8 @@ const NotesListLevels = () => {
                 FROM note_themes
                 JOIN note_section ON note_themes.section_id = note_section.id
                 LEFT JOIN notes ON notes.theme_id = note_themes.id
+                  AND notes.deleted_at IS NULL
+                WHERE note_themes.deleted_at IS NULL
                 GROUP BY note_themes.id
                 ORDER BY note_section.name ASC, note_themes.name ASC`,
         [],
@@ -123,6 +136,7 @@ const NotesListLevels = () => {
          FROM notes
          JOIN note_themes ON notes.theme_id = note_themes.id
          JOIN note_section ON note_themes.section_id = note_section.id
+         WHERE notes.deleted_at IS NULL AND note_themes.deleted_at IS NULL
          ORDER BY note_section.name ASC, note_themes.name ASC, notes.id ASC`,
         [],
         (_, results) => {
@@ -170,7 +184,7 @@ const NotesListLevels = () => {
         onPress: () => {
           openDatabase().transaction(tx => {
             tx.executeSql(
-              'SELECT COUNT(*) as count FROM notes WHERE theme_id = ?',
+              'SELECT COUNT(*) as count FROM notes WHERE theme_id = ? AND deleted_at IS NULL',
               [theme.id],
               (_, {rows}) => {
                 const count = rows.item(0).count;
@@ -183,22 +197,17 @@ const NotesListLevels = () => {
                   {
                     text: 'Видалити',
                     style: 'destructive',
-                    onPress: () => {
-                      openDatabase().transaction(tx2 => {
-                        tx2.executeSql('PRAGMA foreign_keys = ON;');
-                        tx2.executeSql(
-                          'DELETE FROM note_themes WHERE id = ?',
-                          [theme.id],
-                          () => {
-                            loadThemes();
-                            loadNotes();
-                          },
-                          (_, error) => {
-                            console.log('Помилка:', error);
-                            return true;
-                          },
+                    onPress: async () => {
+                      try {
+                        await deleteNoteTheme(theme.id);
+                        loadThemes();
+                        loadNotes();
+                      } catch (e) {
+                        ToastAndroid.show(
+                          e.message || 'Помилка видалення',
+                          ToastAndroid.LONG,
                         );
-                      });
+                      }
                     },
                   },
                 ]);
@@ -220,7 +229,7 @@ const NotesListLevels = () => {
         onPress: () => {
           openDatabase().transaction(tx => {
             tx.executeSql(
-              'SELECT COUNT(*) as count FROM note_themes WHERE section_id = ?',
+              'SELECT COUNT(*) as count FROM note_themes WHERE section_id = ? AND deleted_at IS NULL',
               [section.id],
               (_, {rows}) => {
                 const count = rows.item(0).count;
@@ -233,23 +242,24 @@ const NotesListLevels = () => {
                   {
                     text: 'Видалити',
                     style: 'destructive',
-                    onPress: () => {
-                      openDatabase().transaction(tx2 => {
-                        tx2.executeSql('PRAGMA foreign_keys = ON;');
-                        tx2.executeSql(
-                          'DELETE FROM note_section WHERE id = ?',
-                          [section.id],
-                          () => {
-                            loadSection();
-                            loadThemes();
-                            loadNotes();
-                          },
-                          (_, error) => {
-                            console.log('Помилка:', error);
-                            return true;
-                          },
+                    onPress: async () => {
+                      try {
+                        const res = await deleteNoteSection(section.id);
+                        if (res === 'kept') {
+                          ToastAndroid.show(
+                            'Теми видалено. Саму групу можна буде прибрати після відправки на сайт.',
+                            ToastAndroid.LONG,
+                          );
+                        }
+                        loadSection();
+                        loadThemes();
+                        loadNotes();
+                      } catch (e) {
+                        ToastAndroid.show(
+                          e.message || 'Помилка видалення',
+                          ToastAndroid.LONG,
                         );
-                      });
+                      }
                     },
                   },
                 ]);
@@ -262,30 +272,21 @@ const NotesListLevels = () => {
   };
 
   // Видалення нотаток за id
-  const deleteRecord = ids => {
+  const deleteRecord = async ids => {
     if (ids.length === 0) return;
-
-    const idsString = ids.join(',');
-
-    openDatabase().transaction(tx => {
-      tx.executeSql(
-        `DELETE FROM notes WHERE id IN (${idsString})`,
-        [],
-        (_, results) => {
-          if (results.rowsAffected > 0) {
-            ToastAndroid.show('Запис видалено!', ToastAndroid.SHORT);
-            loadNotes();
-          } else {
-            ToastAndroid.show('Запис не знайдено', ToastAndroid.SHORT);
-          }
-        },
-        (_, error) => {
-          console.log('SQL Error:', error);
-          handleSQLError(error, 'видалення з таблиці notes');
-          return true;
-        },
+    try {
+      const count = await deleteNotes(ids);
+      ToastAndroid.show(
+        count > 0
+          ? 'Запис видалено!'
+          : 'Запис не видалено (чужий або не знайдено)',
+        ToastAndroid.SHORT,
       );
-    });
+      loadNotes();
+    } catch (error) {
+      console.log('SQL Error:', error);
+      handleSQLError(error, 'видалення з таблиці notes');
+    }
   };
 
   const handleSavePn = async reindexed => {
@@ -297,6 +298,74 @@ const NotesListLevels = () => {
     }
   };
 
+  const handleToggleThemeFlag = async theme => {
+    try {
+      await toggleThemeFlag(theme.id);
+      loadThemes();
+    } catch (e) {
+      ToastAndroid.show(e.message || 'Помилка', ToastAndroid.SHORT);
+    }
+  };
+
+  const handleToggleDone = async id => {
+    try {
+      await toggleNoteDone(id);
+      loadNotes();
+    } catch (e) {
+      ToastAndroid.show(e.message || 'Помилка', ToastAndroid.SHORT);
+    }
+  };
+
+  const handleSaveThemeComment = async (theme, comment) => {
+    try {
+      await updateNoteTheme(theme.id, theme.section_id, theme.name, comment);
+      ToastAndroid.show('Коментар збережено', ToastAndroid.SHORT);
+      loadThemes();
+    } catch (e) {
+      ToastAndroid.show(e.message || 'Помилка', ToastAndroid.SHORT);
+    }
+  };
+
+  const handleSyncPush = async () => {
+    try {
+      const payload = await collectNotesToPush();
+      if (payload.themes.length === 0 && payload.notes.length === 0) {
+        ToastAndroid.show('Нема чого відправляти', ToastAndroid.SHORT);
+        return;
+      }
+      navigation.navigate('AppWebView', {
+        path: '/auth/app?flow=notes-push',
+        notesSync: 'push',
+        notesPayload: payload,
+      });
+    } catch (e) {
+      ToastAndroid.show(e.message || 'Помилка', ToastAndroid.SHORT);
+    }
+  };
+
+  const handleSyncPull = () => {
+    navigation.navigate('AppWebView', {
+      path: '/auth/app?flow=notes-pull',
+      notesSync: 'pull',
+    });
+  };
+  const handleSyncPush = async () => {
+    try {
+      const payload = await collectNotesToPush();
+      if (payload.themes.length === 0 && payload.notes.length === 0) {
+        ToastAndroid.show('Нема чого відправляти', ToastAndroid.SHORT);
+        return;
+      }
+      navigation.navigate('AppWebView', {
+        path: '/auth/app?flow=notes-push',
+        notesSync: 'push',
+        notesPayload: payload,
+      });
+    } catch (e) {
+      ToastAndroid.show(e.message || 'Помилка', ToastAndroid.SHORT);
+    }
+  };
+
   //*************************************************************** */
   const columns = [
     {
@@ -304,6 +373,13 @@ const NotesListLevels = () => {
       accessor: 'id',
       type: 'integer',
       width: 60,
+      styleCell: {alignItems: 'center'},
+    },
+    {
+      label: '✓',
+      accessor: 'done',
+      type: 'done',
+      width: 44,
       styleCell: {alignItems: 'center'},
     },
     {
@@ -328,9 +404,26 @@ const NotesListLevels = () => {
             sizeIcon={sPageHeadIcon}
             titleText={'Список нотаток'}
           />
-          {/* <View style={{flexDirection: 'row', alignItems: 'center', gap: 8}}>
-            <NotesListLevelsHelpModal pcBg={cModalBg} pcOn={cModalOn} />
-          </View> */}
+          <View style={{flexDirection: 'row', alignItems: 'center', gap: 16}}>
+            <TouchableOpacity
+              onPress={handleSyncPull}
+              accessibilityLabel="Забрати з сайту">
+              <MaterialIcons
+                name="cloud-download"
+                size={sPageHeadIcon}
+                color={cPageHeadText}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleSyncPush}
+              accessibilityLabel="Відправити на сайт">
+              <MaterialIcons
+                name="cloud-upload"
+                size={sPageHeadIcon}
+                color={cPageHeadText}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
         {/* Body of the page */}
         <TableViewLevels
@@ -349,6 +442,13 @@ const NotesListLevels = () => {
             navigation.navigate('NotesAdd');
           }}
           onEdit={activeRow => {
+            if (activeRow?.origin === 'site') {
+              ToastAndroid.show(
+                'Нотатка з сайту, лише для читання',
+                ToastAndroid.SHORT,
+              );
+              return;
+            }
             navigation.navigate('NotesEdit', {
               itemData: activeRow,
             });
@@ -358,11 +458,25 @@ const NotesListLevels = () => {
           sectionName={'theme_name'} //Назва теми
           beforeSectionName={'Тема'} // Назва перед: назвою теми
           //
-          onAddTopic={() => navigation.navigate('NotesThemesAdd')}
-          onEditTopic={theme =>
-            navigation.navigate('NotesThemesEdit', {itemData: theme})
+          onAddTopic={item =>
+            navigation.navigate('NotesThemesAdd', {
+              sectionId: item?.section_id ?? item?.id,
+            })
           }
+          onSaveThemeComment={handleSaveThemeComment}
+          onEditTopic={theme => {
+            if (theme?.origin === 'site') {
+              ToastAndroid.show(
+                'Тема з сайту, лише для читання',
+                ToastAndroid.SHORT,
+              );
+              return;
+            }
+            navigation.navigate('NotesThemesEdit', {itemData: theme});
+          }}
           onDeleteTopic={confirmDeleteTheme}
+          onToggleThemeFlag={handleToggleThemeFlag}
+          onToggleFlag={handleToggleDone}
           onAddSection={() => navigation.navigate('NotesSectionAdd')}
           onEditSection={section =>
             navigation.navigate('NotesSectionEdit', {itemData: section})

@@ -31,6 +31,7 @@ const schema = yup.object().shape({
     .min(1, 'Оберіть групу')
     .required('Обовʼязкове поле'),
   name: yup.string().min(1, 'Мінімум 1 символ').required("Обов'язкове поле"),
+  comment: yup.string().nullable(),
 });
 
 const NotesThemesEdit = () => {
@@ -79,7 +80,12 @@ const NotesThemesEdit = () => {
       return;
     }
     try {
-      await updateNoteTheme(itemData.id, data.section_id, data.name);
+      await updateNoteTheme(
+        itemData.id,
+        data.section_id,
+        data.name,
+        data.comment || '',
+      );
       ToastAndroid.show('Запис оновлено!', ToastAndroid.SHORT);
       navigation.goBack();
     } catch (error) {
@@ -97,12 +103,14 @@ const NotesThemesEdit = () => {
     defaultValues: {
       section_id: itemData?.section_id || '',
       name: itemData?.name || '',
+      comment: itemData?.comment || '',
     },
   });
 
   const fieldLabels = {
     section_id: 'Група',
     name: 'Назва теми',
+    comment: 'Коментар',
   };
 
   return (
@@ -193,6 +201,37 @@ const NotesThemesEdit = () => {
                         {errors.name.message}
                       </Text>
                     )}
+                  </View>
+                )}
+              />
+            </View>
+            {/* comment */}
+            <View style={{marginBottom: 10}}>
+              <Controller
+                control={control}
+                name="comment"
+                render={({field: {onChange, onBlur, value}}) => (
+                  <View style={styles.inputContainer}>
+                    <Text style={[styles.label, {color: cLabelText}]}>
+                      {fieldLabels.comment}
+                    </Text>
+                    <TextInput
+                      placeholder={"Необов'язково"}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value != null ? String(value) : ''}
+                      multiline
+                      style={[
+                        styles.input,
+                        {
+                          backgroundColor: cInputBg,
+                          color: cInputText,
+                          height: 90,
+                          textAlignVertical: 'top',
+                          paddingTop: 10,
+                        },
+                      ]}
+                    />
                   </View>
                 )}
               />
