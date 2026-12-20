@@ -220,9 +220,10 @@ export const getThemesBySection = async sectionId => {
   return themes;
 };
 
+// src/db/notes/noteActions.js
 export const getLatestThemeBySection = async sectionId => {
   const results = await runSql(
-    'SELECT * FROM note_themes WHERE section_id = ? AND deleted_at IS NULL ORDER BY pn DESC LIMIT 1;',
+    `SELECT * FROM note_themes WHERE section_id = ? AND deleted_at IS NULL AND COALESCE(origin, 'app') <> 'site' ORDER BY pn DESC LIMIT 1;`,
     [sectionId],
   );
   return results.rows.length ? results.rows.item(0) : null;
@@ -504,7 +505,7 @@ export const applyNotesPull = async data => {
       res.removed++;
     }
   }
-  
+
   const lt = await runSql("SELECT uuid FROM note_themes WHERE origin = 'site';");
   for (let i = 0; i < lt.rows.length; i++) {
     const u = lt.rows.item(i).uuid;

@@ -349,22 +349,6 @@ const NotesListLevels = () => {
       notesSync: 'pull',
     });
   };
-  const handleSyncPush = async () => {
-    try {
-      const payload = await collectNotesToPush();
-      if (payload.themes.length === 0 && payload.notes.length === 0) {
-        ToastAndroid.show('Нема чого відправляти', ToastAndroid.SHORT);
-        return;
-      }
-      navigation.navigate('AppWebView', {
-        path: '/auth/app?flow=notes-push',
-        notesSync: 'push',
-        notesPayload: payload,
-      });
-    } catch (e) {
-      ToastAndroid.show(e.message || 'Помилка', ToastAndroid.SHORT);
-    }
-  };
 
   //*************************************************************** */
   const columns = [
