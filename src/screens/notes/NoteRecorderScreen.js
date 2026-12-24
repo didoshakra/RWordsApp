@@ -434,7 +434,7 @@ const NoteRecorderScreen = () => {
       sectionIdRef.current = secId;
       setSectionId(secId);
       const list = await getThemesBySection(secId);
-      setThemesToday(list);
+      setThemesToday(list.filter(t => t.origin !== 'site'));
       setShowThemePicker(true);
     } catch (e) {
       Alert.alert('Помилка завантаження тем', e.message);
@@ -513,7 +513,7 @@ const NoteRecorderScreen = () => {
     const stamp = `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(
       d.getHours(),
     )}:${pad(d.getMinutes())}`;
-    const words = text.trim().split(/\s+/).slice(0, 5).join(' ');
+    const words = text.trim().split(/\s+/).slice(0, 3).join(' ');
     return `${stamp} ${words}`;
   };
 

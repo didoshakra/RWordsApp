@@ -223,7 +223,7 @@ export const getThemesBySection = async sectionId => {
 // src/db/notes/noteActions.js
 export const getLatestThemeBySection = async sectionId => {
   const results = await runSql(
-    `SELECT * FROM note_themes WHERE section_id = ? AND deleted_at IS NULL AND COALESCE(origin, 'app') <> 'site' ORDER BY pn DESC LIMIT 1;`,
+    `SELECT * FROM note_themes WHERE section_id = ? AND deleted_at IS NULL AND COALESCE(origin, 'app') <> 'site' ORDER BY id DESC LIMIT 1;`,
     [sectionId],
   );
   return results.rows.length ? results.rows.item(0) : null;
@@ -399,7 +399,10 @@ const ensureSectionByName = async name => {
 export const applyNotesPull = async data => {
   const themes = data?.themes || [];
   const notes = data?.notes || [];
-  const res = {added: 0, updated: 0, removed: 0};
+    const res = {
+      themes: {added: 0, updated: 0, removed: 0},
+      notes: {added: 0, updated: 0, removed: 0},
+    };
 
   for (const t of themes) {
     if (!t.uuid || !t.section_name) continue;
@@ -424,7 +427,7 @@ export const applyNotesPull = async data => {
           t.updated_at,
         ],
       );
-      res.added++;
+      res.themes.added++;
     } else {
       const row = ex.rows.item(0);
       if (row.origin === 'site' && t.updated_at > (row.updated_at || 0)) {
@@ -442,7 +445,7 @@ export const applyNotesPull = async data => {
             row.id,
           ],
         );
-        res.updated++;
+        res.themes.updated++;
       }
     }
   }
@@ -473,7 +476,7 @@ export const applyNotesPull = async data => {
           n.updated_at,
         ],
       );
-      res.added++;
+      res.notes.added++;
     } else {
       const row = ex.rows.item(0);
       if (row.origin === 'site' && n.updated_at > (row.updated_at || 0)) {
@@ -489,7 +492,7 @@ export const applyNotesPull = async data => {
             row.id,
           ],
         );
-        res.updated++;
+        res.notes.updated++;
       }
     }
   }
@@ -502,7 +505,7 @@ export const applyNotesPull = async data => {
     const u = ln.rows.item(i).uuid;
     if (!keepN.has(u)) {
       await runSql('DELETE FROM notes WHERE uuid = ?;', [u]);
-      res.removed++;
+      res.notes.removed++;
     }
   }
 
@@ -515,7 +518,7 @@ export const applyNotesPull = async data => {
         [u],
       );
       await runSql('DELETE FROM note_themes WHERE uuid = ?;', [u]);
-      res.removed++;
+      res.themes.removed++;
     }
   }
   return res;

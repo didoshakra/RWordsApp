@@ -130,9 +130,11 @@ export default function AppWebView({
         case 'rwords-notes-pull': {
           applyNotesPull(data.payload)
             .then(r => {
+              const line = c =>
+                `додано ${c.added}, оновлено ${c.updated}, прибрано ${c.removed}`;
               Alert.alert(
                 'Готово!',
-                `Додано: ${r.added}\nОновлено: ${r.updated}\nПрибрано: ${r.removed}`,
+                `Теми: ${line(r.themes)}\nНотатки: ${line(r.notes)}`,
                 [{text: 'OK', onPress: close}],
               );
             })

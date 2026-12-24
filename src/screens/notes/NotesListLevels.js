@@ -24,7 +24,6 @@ import {ThemeContext} from '@/context/ThemeContext';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MyArrowBack from '@/components/main/MyArrowBack';
 import TableViewLevels from '@/components/tables/TableViewLevels';
-// import NotesListLevelsHelpModal from './NotesListLevelsHelpModal';
 
 import {openDatabase} from '@/db/dbConfig';
 import {handleSQLError} from '@/db/dbUtils';
@@ -38,6 +37,7 @@ import {
   updateNoteTheme,
   collectNotesToPush,
 } from '@/db/notes/noteActions';
+import NotesListLevelsHelpModal from './NotesListLevelsHelpModal';
 
 const NotesListLevels = () => {
   const [tData, setTData] = useState([]); // нотатки
@@ -107,7 +107,7 @@ const NotesListLevels = () => {
                   AND notes.deleted_at IS NULL
                 WHERE note_themes.deleted_at IS NULL
                 GROUP BY note_themes.id
-                ORDER BY note_section.name ASC, note_themes.name ASC`,
+                ORDER BY note_section.name ASC, note_themes.pn ASC, note_themes.id ASC`,
         [],
         (_, results) => {
           let temp = [];
@@ -124,7 +124,7 @@ const NotesListLevels = () => {
     });
   };
 
-  // з section_name/theme_name (сортування за назвою, бо pn відсутнє)
+  // з section_name/theme_name (групи за датою, теми й нотатки за pn)
   const loadNotes = () => {
     openDatabase().transaction(tx => {
       tx.executeSql(
@@ -137,7 +137,7 @@ const NotesListLevels = () => {
          JOIN note_themes ON notes.theme_id = note_themes.id
          JOIN note_section ON note_themes.section_id = note_section.id
          WHERE notes.deleted_at IS NULL AND note_themes.deleted_at IS NULL
-         ORDER BY note_section.name ASC, note_themes.name ASC, notes.id ASC`,
+         ORDER BY note_section.name ASC, note_themes.pn ASC, note_themes.id ASC, notes.pn ASC, notes.id ASC`,
         [],
         (_, results) => {
           let temp = [];
@@ -354,16 +354,16 @@ const NotesListLevels = () => {
   const columns = [
     {
       label: '№',
-      accessor: 'id',
+      accessor: 'pn',
       type: 'integer',
-      width: 60,
+      width: 30,
       styleCell: {alignItems: 'center'},
     },
     {
       label: '✓',
       accessor: 'done',
       type: 'done',
-      width: 44,
+      width: 30,
       styleCell: {alignItems: 'center'},
     },
     {
@@ -407,6 +407,10 @@ const NotesListLevels = () => {
                 color={cPageHeadText}
               />
             </TouchableOpacity>
+            <NotesListLevelsHelpModal
+              pcOn={cPageHeadText}
+              indexScheme={indexScheme}
+            />
           </View>
         </View>
         {/* Body of the page */}

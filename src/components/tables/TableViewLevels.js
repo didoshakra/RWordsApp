@@ -89,6 +89,19 @@ function ResizeDock({
   );
 }
 
+const originInfo = item => {
+  const where = item.origin === 'site' ? 'на сайті' : 'в застосунку';
+  if (!item.updated_at) return `Створено: ${where}`;
+  const d = new Date(Number(item.updated_at));
+  const pad = n => String(n).padStart(2, '0');
+  const date = `${pad(d.getDate())}.${pad(
+    d.getMonth() + 1,
+  )}.${d.getFullYear()}`;
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `Створено: ${where} · змінено ${date} ${time}`;
+};
+
+
 const TableViewLevels = ({
   data,
   onRefresh, //Оновлення data
@@ -389,6 +402,10 @@ const TableViewLevels = ({
 
   const hasSelectedRows = selectedRows.length > 0;
   const hasOneSelectedRow = selectedRows.length === 1;
+  const selectedRecords = data.filter(d => selectedRowsSet.has(d.id));
+  const editRow = selectedRecords.length === 1 ? selectedRecords[0] : null;
+  const canEditSelected = !!editRow && editRow.origin !== 'site';
+  const canDeleteSelected = selectedRecords.some(d => d.origin !== 'site');
 
   // ❗ має сенс лише там, де є колонка перекладу (у нотатках її нема)
   const hasTranslationCol = columns.some(c => c.accessor === 'translation');
@@ -762,7 +779,12 @@ const TableViewLevels = ({
                 onPress={() => handleRowPress(item)}
                 onLongPress={
                   canPreview
-                    ? () => setPreviewModal({visible: true, text: value})
+                    ? () =>
+                        setPreviewModal({
+                          visible: true,
+                          text: value,
+                          info: item.origin ? originInfo(item) : '',
+                        })
                     : undefined
                 }
                 delayLongPress={400}
@@ -774,7 +796,21 @@ const TableViewLevels = ({
                     paddingHorizontal: 1,
                   },
                   column.styleCell,
+                  isTextCol &&
+                    item.origin === 'site' && {
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'flex-start',
+                      gap: 4,
+                    },
                 ]}>
+                {isTextCol && item.origin === 'site' && (
+                  <MaterialCommunityIcons
+                    name="web"
+                    size={15}
+                    color={isWordSelected ? cItemOnAct : cItemOn}
+                  />
+                )}
                 <Text
                   numberOfLines={1}
                   ellipsizeMode="tail"
@@ -784,6 +820,7 @@ const TableViewLevels = ({
                       color: isWordSelected ? cItemOnAct : cItemOn,
                       lineHeight: 20,
                       opacity: item.done ? 0.45 : 1,
+                      flexShrink: 1,
                     },
                     column.styleCellText,
                   ]}>
@@ -913,6 +950,14 @@ const TableViewLevels = ({
                     style={{opacity: topic.flag ? 1 : 0.45}}
                   />
                 </Pressable>
+              )}
+              {topic.origin === 'site' && (
+                <MaterialCommunityIcons
+                  name="web"
+                  size={15}
+                  color={cLevel1On}
+                  style={{marginRight: 4}}
+                />
               )}
               <TouchableOpacity
                 onPress={() =>
@@ -1235,7 +1280,7 @@ const TableViewLevels = ({
             {/* ── З вибраними ── */}
             {hasSelectedRows && !moveMode && (
               <View style={styles.fabGroup}>
-                {onDelete && (
+                {onDelete && canDeleteSelected && (
                   <TouchableOpacity
                     style={[styles.fabItem, {backgroundColor: cErrorBg}]}
                     onPress={() => {
@@ -1265,12 +1310,12 @@ const TableViewLevels = ({
                     </Text>
                   </TouchableOpacity>
                 )}
-                {hasOneSelectedRow && onEdit && (
+                {canEditSelected && onEdit && (
                   <TouchableOpacity
                     style={[styles.fabItem, {backgroundColor: cBtnBg}]}
                     onPress={() => {
                       setFabMenuVisible(false);
-                      onEdit(selectedRowData);
+                      onEdit(editRow);
                     }}>
                     <Feather name="edit" color={cIcon} size={22} />
                     <Text style={[styles.fabItemText, {color: cBtnText}]}>
@@ -1490,6 +1535,17 @@ const TableViewLevels = ({
             borderTopRightRadius: 12,
             padding: 16,
           }}>
+          {!!previewModal.info && (
+            <Text
+              style={{
+                color: cModalOn,
+                fontSize: 12,
+                opacity: 0.7,
+                marginBottom: 8,
+              }}>
+              {previewModal.info}
+            </Text>
+          )}
           <ScrollView style={{flex: 1}}>
             <Text style={{fontSize: 16, lineHeight: 24, color: cModalOn}}>
               {previewModal.text}
@@ -1522,6 +1578,11 @@ const TableViewLevels = ({
                     }`
                   : ''}
               </Text>
+              {!!selectedItem?.data?.origin && (
+                <Text style={{color: cModalOn, fontSize: 12, opacity: 0.7}}>
+                  {originInfo(selectedItem.data)}
+                </Text>
+              )}
               {menuStats && (
                 <View style={styles.statsBox}>
                   {menuStats.topics != null && (
@@ -1636,16 +1697,30 @@ const TableViewLevels = ({
                 />
                 <Text style={[styles.btnText, {color: cModalOn}]}>Додати</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.actionBtn} onPress={handleEdit}>
-                <MaterialIcons name="edit" size={28} color={cItemOnAct} />
-                <Text style={[styles.btnText, {color: cModalOn}]}>
-                  Редагувати
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.actionBtn} onPress={handleDelete}>
-                <MaterialIcons name="delete-outline" size={28} color={cError} />
-                <Text style={[styles.btnText, {color: cError}]}>Видалити</Text>
-              </TouchableOpacity>
+              {selectedItem?.data?.origin !== 'site' && (
+                <>
+                  <TouchableOpacity
+                    style={styles.actionBtn}
+                    onPress={handleEdit}>
+                    <MaterialIcons name="edit" size={28} color={cItemOnAct} />
+                    <Text style={[styles.btnText, {color: cModalOn}]}>
+                      Редагувати
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.actionBtn}
+                    onPress={handleDelete}>
+                    <MaterialIcons
+                      name="delete-outline"
+                      size={28}
+                      color={cError}
+                    />
+                    <Text style={[styles.btnText, {color: cError}]}>
+                      Видалити
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              )}
             </View>
             <TouchableOpacity
               style={[styles.cancelBtn, {backgroundColor: cBtnBg}]}
