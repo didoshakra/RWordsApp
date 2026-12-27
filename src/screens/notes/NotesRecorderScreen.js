@@ -1,4 +1,4 @@
-// NoteRecorderScreen.js/Новий 01,07,2026
+// NotesRecorderScreen.js/Новий 01,07,2026
 // Майже 1:1 копія робочого TranslatorScreen.js: та сама логіка запису,
 // детекції тиші й розпізнавання, без жодного рефакторингу в окремі утиліти.
 // Прибрано: переклад, TTS, reverseMode, stage TRANSLATING.
@@ -37,7 +37,7 @@ import {PERMISSIONS, request, check, RESULTS} from 'react-native-permissions';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import NoteRecorderHelp from './NoteRecorderHelp';
+import NoteRecorderHelp from './NotesRecorderHelp';
 import {ThemeContext} from '@/context/ThemeContext';
 
 import {
@@ -78,7 +78,7 @@ const SESSION = {
   ADDING_NOTES: 'adding_notes',
 };
 
-const NoteRecorderScreen = () => {
+const NotesRecorderScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const insets = useSafeAreaInsets();
@@ -1003,7 +1003,7 @@ const NoteRecorderScreen = () => {
   );
 };
 
-export default NoteRecorderScreen;
+export default NotesRecorderScreen;
 
 const styles = StyleSheet.create({
   pageContainer: {
@@ -1106,7 +1106,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   startedContainer: {flex: 1, paddingHorizontal: 10},
-  // NoteRecorderScreen.js
   micSmallRow: {
     flexDirection: 'row',
     alignItems: 'center',

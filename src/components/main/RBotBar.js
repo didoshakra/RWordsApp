@@ -37,7 +37,7 @@ export default function RBotBar({
     {
       id: 1,
       head: 'Записник',
-      navi: 'NoteRecorderScreen',
+      navi: 'NotesRecorderScreen',
       iconTag: MaterialIcons,
       iconName: 'book',
     },

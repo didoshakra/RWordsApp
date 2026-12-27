@@ -23,9 +23,9 @@ import SettingsScreen from '@/components/settings/SettingsScreen';
 //
 import ImportTextScreen from '@/screens/words/ImportTextScreen';
 import TranslatorScreen from '@/screens/translator/TranslatorScreen';
-import NoteRecorderScreen from '@/screens/notes/NoteRecorderScreen';
+import NotesRecorderScreen from '@/screens/notes/NotesRecorderScreen';
 import NotesListLevels from '@/screens/notes/NotesListLevels';
-import NotesAdd from '@/screens/notes/NoteAdd';
+import NotesAdd from '@/screens/notes/NotesAdd';
 import NotesEdit from '@/screens/notes/NotesEdit';
 import NotesSectionAdd from '@/screens/notes/NotesSectionAdd';
 import NotesSectionEdit from '@/screens/notes/NotesSectionEdit';
@@ -88,7 +88,7 @@ export default function RootStack() {
         component={WordsEdit}
         options={{headerShown: false}}
       />
-      
+
       <Stack.Screen
         name="TopicsAdd"
         component={TopicsAdd}
@@ -132,8 +132,8 @@ export default function RootStack() {
       />
 
       <Stack.Screen
-        name="NoteRecorderScreen"
-        component={NoteRecorderScreen}
+        name="NotesRecorderScreen"
+        component={NotesRecorderScreen}
         options={{headerShown: false}}
       />
       <Stack.Screen

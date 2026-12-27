@@ -144,7 +144,7 @@ const MenuScreen = () => {
           label: 'Записник (диктування)',
           iconTag: MaterialIcons,
           icon: 'book',
-          screen: 'NoteRecorderScreen',
+          screen: 'NotesRecorderScreen',
         },
         {
           label: 'Перекладач',

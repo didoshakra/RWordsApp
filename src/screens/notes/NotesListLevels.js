@@ -407,7 +407,7 @@ const NotesListLevels = () => {
                 color={cPageHeadText}
               />
             </TouchableOpacity>
-            <NotesListLevelsHelpModal
+                        <NotesListLevelsHelpModal
               pcOn={cPageHeadText}
               indexScheme={indexScheme}
             />
