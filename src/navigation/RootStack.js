@@ -41,6 +41,7 @@ import LessonTopicsScreen from '@/screens/lessons/LessonTopicsScreen';
 import LessonRulesScreen from '@/screens/lessons/LessonRulesScreen';
 import LessonsAdd from '@/screens/lessons/LessonFormScreen';
 import LessonsEdit from '@/screens/lessons/LessonFormScreen';
+import YoutubeScreen from '@/screens/youtube/YoutubeScreen';
 
 //Створення власного стеку
 const Stack = createNativeStackNavigator(); //функція, яка повертає об’єкт, що містить 2 властивості: Screenі Navigator.
@@ -68,6 +69,12 @@ export default function RootStack() {
       <Stack.Screen
         name="MenuScreen"
         component={MenuScreen}
+        options={{headerShown: false}}
+      />
+
+      <Stack.Screen
+        name="YoutubeScreen"
+        component={YoutubeScreen}
         options={{headerShown: false}}
       />
 

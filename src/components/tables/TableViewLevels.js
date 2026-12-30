@@ -34,7 +34,9 @@ import Feather from 'react-native-vector-icons/Feather';
 import AntDesign from 'react-native-vector-icons/AntDesign';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import {LogBox} from 'react-native';
+import {LogBox, Linking, ToastAndroid} from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import {getVideoId} from '@/screens/youtube/YoutubeScreen';
 import {ThemeContext} from '@/context/ThemeContext';
 import WordPlayerBar from './WordPlayerBar'; // якщо в тій самій папці
 
@@ -101,7 +103,6 @@ const originInfo = item => {
   return `Створено: ${where} · змінено ${date} ${time}`;
 };
 
-
 const TableViewLevels = ({
   data,
   onRefresh, //Оновлення data
@@ -162,6 +163,40 @@ const TableViewLevels = ({
   const cLink = colors.link;
   const cWarn = colors.warningOn;
   const cHeaderBg = scheme.headerBg;
+
+  // Посилання секції чи теми: відео YouTube на нашому екрані, інше в браузері
+  const navigation = useNavigation();
+  const openLink = useCallback(
+    link => {
+      const url = link.trim();
+      const videoId = getVideoId(url);
+      if (videoId) {
+        navigation.navigate('YoutubeScreen', {videoId, sharedAt: Date.now()});
+        return;
+      }
+      const full = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+      Linking.openURL(full).catch(() =>
+        ToastAndroid.show('Не вдалося відкрити посилання', ToastAndroid.SHORT),
+      );
+    },
+    [navigation],
+  );
+
+  const linkButton = link =>
+    link ? (
+      <Pressable
+        onPress={() => openLink(link)}
+        hitSlop={{top: 10, bottom: 10, left: 8, right: 8}}
+        style={{paddingHorizontal: 8}}>
+        <MaterialIcons
+          name={getVideoId(link) ? 'smart-display' : 'link'}
+          size={22}
+          color={cLink}
+        />
+      </Pressable>
+    ) : (
+      <View style={{width: 38}} />
+    );
 
   const [selectedRows, setSelectedRows] = useState([]);
   const [selectedRowsData, setSelectedRowsData] = useState([]); // ← масив об'єктів
@@ -533,6 +568,7 @@ const TableViewLevels = ({
                 color={allSelected ? cItemOnAct : cItemOn}
               />
             </Pressable>
+            {linkButton(section.link)}
             {flagCount > 0 && (
               <View
                 style={{
@@ -555,6 +591,12 @@ const TableViewLevels = ({
                 )}
               </View>
             )}
+            <MaterialIcons
+              name={isExpanded ? 'folder-open' : 'folder'}
+              size={20}
+              color={cSectionOn}
+              style={{marginRight: 4}}
+            />
             <Text
               style={{
                 fontWeight: '800',
@@ -563,7 +605,7 @@ const TableViewLevels = ({
                 flex: 1,
               }}
               numberOfLines={1}>
-              {`${isExpanded ? '▲' : '▼'} Гр: ${section.title}`}
+              {section.title}
             </Text>
           </TouchableOpacity>
         </View>
@@ -959,6 +1001,22 @@ const TableViewLevels = ({
                   style={{marginRight: 4}}
                 />
               )}
+              {linkButton(topic.link)}
+              <Pressable
+                onPress={() =>
+                  setExpandedLevel1(prev => ({
+                    ...prev,
+                    [topic.id]: !prev[topic.id],
+                  }))
+                }
+                hitSlop={{top: 10, bottom: 10, left: 6, right: 6}}
+                style={{marginRight: 4}}>
+                <MaterialIcons
+                  name={isExpanded ? 'expand-more' : 'chevron-right'}
+                  size={22}
+                  color={cLevel1On}
+                />
+              </Pressable>
               <TouchableOpacity
                 onPress={() =>
                   setExpandedLevel1(prev => ({
@@ -976,7 +1034,7 @@ const TableViewLevels = ({
                 <Text
                   style={{fontWeight: '800', color: cLevel1On, fontSize: 14}}
                   numberOfLines={1}>
-                  {`${isExpanded ? '▲' : '▼'} Те: ${topic.title}`}
+                  {topic.title}
                 </Text>
                 {!!topic.comment && (
                   <Text
@@ -1581,6 +1639,21 @@ const TableViewLevels = ({
               {!!selectedItem?.data?.origin && (
                 <Text style={{color: cModalOn, fontSize: 12, opacity: 0.7}}>
                   {originInfo(selectedItem.data)}
+                </Text>
+              )}
+              {!!selectedItem?.data?.link && (
+                <Text
+                  numberOfLines={2}
+                  onPress={() => {
+                    setMenuVisible(false);
+                    openLink(selectedItem.data.link);
+                  }}
+                  style={{
+                    color: cLink,
+                    textDecorationLine: 'underline',
+                    paddingVertical: 6,
+                  }}>
+                  {selectedItem.data.link}
                 </Text>
               )}
               {menuStats && (

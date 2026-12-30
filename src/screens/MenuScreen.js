@@ -152,6 +152,12 @@ const MenuScreen = () => {
           icon: 'g-translate',
           screen: 'TranslatorScreen',
         },
+        {
+          label: 'YouTube',
+          iconTag: MaterialIcons,
+          icon: 'smart-display',
+          screen: 'YoutubeScreen',
+        },
       ],
     },
     {

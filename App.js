@@ -10,7 +10,12 @@
 
 import {GestureHandlerRootView} from 'react-native-gesture-handler'; //Для переміщення і групування
 import React, {useEffect} from 'react';
-import {NavigationContainer} from '@react-navigation/native';
+import {
+  NavigationContainer,
+  createNavigationContainerRef,
+} from '@react-navigation/native';
+import {Linking, ToastAndroid} from 'react-native';
+import {getVideoId} from '@/screens/youtube/YoutubeScreen';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -30,7 +35,26 @@ import {
 // Після одного запуску обов'язково поверніть false, інакше база скидатиметься щоразу!
 const RESET_ALL = false;
 
+const navigationRef = createNavigationContainerRef();
+
+// Відкриває відео, яким поділилися з іншого застосунку
+const openShared = url => {
+  if (!url?.startsWith('rwords://share') || !navigationRef.isReady()) return;
+  const text = decodeURIComponent(url.split('?text=')[1] || '');
+  const link = text.match(/https?:\/\/\S+/)?.[0];
+  const videoId = link ? getVideoId(link) : null;
+  if (!videoId) {
+    ToastAndroid.show('Немає посилання на відео', ToastAndroid.SHORT);
+    return;
+  }
+    navigationRef.navigate('YoutubeScreen', {videoId, sharedAt: Date.now()});
+};
+
 export default function App() {
+  useEffect(() => {
+    const sub = Linking.addEventListener('url', event => openShared(event.url));
+    return () => sub.remove();
+  }, []);
   useEffect(() => {
     const init = async () => {
       if (RESET_ALL) {
@@ -71,11 +95,11 @@ export default function App() {
   //   checkDB();
   // }, []);
 
-    // //очистити AsyncStorage
-    //   useEffect(() => {
-    //     AsyncStorage.removeItem('settings');
-    //     AsyncStorage.removeItem('voiceCommands');
-    //   }, []);
+  // //очистити AsyncStorage
+  //   useEffect(() => {
+  //     AsyncStorage.removeItem('settings');
+  //     AsyncStorage.removeItem('voiceCommands');
+  //   }, []);
 
   // //   === ТЕСТ AsyncStorage ===
   //   useEffect(() => {
@@ -109,7 +133,9 @@ export default function App() {
       <SafeAreaProvider>
         <ThemeProvider>
           <SettingsProvider>
-            <NavigationContainer>
+            <NavigationContainer
+              ref={navigationRef}
+              onReady={() => Linking.getInitialURL().then(openShared)}>
               <RootStack />
             </NavigationContainer>
           </SettingsProvider>
